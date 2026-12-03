@@ -60,9 +60,17 @@ footer{color:var(--ink2);font-size:12px;text-align:center;padding:20px}
   .count{margin-left:0;width:100%}
   main{padding:14px 12px 32px}
   .card{padding:14px 12px}
-  .scroll{max-height:none}
+  .scroll{max-height:70vh}
   .legend{flex-wrap:wrap}
 }
+/* a table too wide for its card turns into one stacked block per row (set by fitTables) */
+.tw.stack thead{display:none}
+.tw.stack table,.tw.stack tbody{display:block}
+.tw.stack tr{display:block;padding:8px 2px;border-bottom:1px solid var(--grid)}
+.tw.stack td{display:flex;gap:10px;border:0;padding:3px 4px;text-align:left}
+.tw.stack td::before{content:attr(data-label);flex:0 0 36%;color:var(--ink2);font-size:12px;font-weight:600}
+.tw.stack td:not([data-label])::before,.tw.stack td[data-label=""]::before{display:none}
+.tw.stack td>*{min-width:0} .tw.stack .bar{flex:1}
 </style>
 </head>
 <body>
@@ -3763,15 +3771,30 @@ const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).
 const dark = () => css('--surface') !== '#ffffff';
 const series = () => dark() ? S.series_dark : S.series;
 const CFG = {displayModeBar:false, responsive:true};
-function layout(x){ return Object.assign({paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+function layout(x){ const L = Object.assign({paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
   font:{family:'system-ui,-apple-system,Segoe UI,sans-serif', size:12, color:css('--ink')}, margin:{l:8,r:30,t:6,b:36},
   xaxis:{gridcolor:css('--grid'), linecolor:css('--axis'), zeroline:false, automargin:true, tickfont:{color:css('--ink2')}},
   yaxis:{showgrid:false, linecolor:css('--axis'), automargin:true, ticks:''},
-  hoverlabel:{bgcolor:css('--surface'), bordercolor:css('--axis'), font:{color:css('--ink'), size:12}}, showlegend:false, bargap:0.35}, x||{}); }
+  hoverlabel:{bgcolor:css('--surface'), bordercolor:css('--axis'), font:{color:css('--ink'), size:12}}, showlegend:false, bargap:0.35}, x||{});
+  // no drag-to-zoom: a swipe over a chart scrolls the page on phones; a tap or hover still shows the values
+  L.dragmode = false;
+  L.xaxis = Object.assign({}, L.xaxis, {fixedrange:true}); L.yaxis = Object.assign({}, L.yaxis, {fixedrange:true});
+  return L; }
+// phones: shorter chart labels so the bars get room (tap a bar for the full name)
+const PHONE = matchMedia('(max-width:640px)');
+function shortLab(id, name){ const s = id+'  '+name; return PHONE.matches && s.length > 24 ? s.slice(0,23).trimEnd()+'…' : s; }
+PHONE.addEventListener('change', () => render());
+// tables wider than their card become stacked rows (one block per row, label beside each value)
+function fitTables(){ document.querySelectorAll('.tw').forEach(w => { const t = w.querySelector('table'); if (!t || !w.offsetParent) return;
+  w.classList.remove('stack'); if (STACK.matches && t.scrollWidth > w.clientWidth + 2) w.classList.add('stack'); }); }
+const STACK = matchMedia('(max-width:760px)');   // wider screens keep normal tables (scrolling sideways if needed)
+let fitT; const fitSoon = () => { clearTimeout(fitT); fitT = setTimeout(fitTables, 60); };
+addEventListener('resize', fitSoon);
+new MutationObserver(fitSoon).observe(document.documentElement, {childList:true, subtree:true, attributes:true, attributeFilter:['hidden','open']});
 function tbl(cols, rows, opts={}){
   const h = cols.map(c => `<th class="${c.num?'num':''}">${esc(c.h)}</th>`).join('');
   const b = rows.map((r,i) => `<tr ${opts.click?`class="click${opts.sel&&opts.sel(r)?' sel':''}" tabindex="0" data-i="${i}"`:''}>` +
-    cols.map(c => `<td class="${c.num?'num':''}">${c.f ? c.f(r) : esc(r[c.k])}</td>`).join('') + '</tr>').join('');
+    cols.map(c => `<td class="${c.num?'num':''}" data-label="${esc(c.h)}">${c.f ? c.f(r) : esc(r[c.k])}</td>`).join('') + '</tr>').join('');
   return `<div class="tw"><table><thead><tr>${h}</tr></thead><tbody>${b || `<tr><td colspan="${cols.length}" class="muted">Nothing matches the current filters.</td></tr>`}</tbody></table></div>`;
 }
 // on one-column layouts the detail card sits below the list: bring it into view after a selection
@@ -3850,11 +3873,11 @@ function caseDetail(r, fs){
 function typologies(rs, fs){
   const by = {}; fs.forEach(f => { const k = f.scenario_id; by[k] = by[k] || {id:k, name:f.scenario_name, cat:f.category==='External'?'External':'Internal', ids:new Set(), crit:0, amt:0};
     by[k].ids.add(f.entity_id); by[k].crit += f.severity==='Critical'; by[k].amt += (+f.amount||0); });
-  const rows = Object.values(by).map(x => ({...x, n:x.ids.size, label:x.id+'  '+x.name})).sort((a,b) => b.id.localeCompare(a.id));
+  const rows = Object.values(by).map(x => ({...x, n:x.ids.size, label:shortLab(x.id, x.name), full:x.id+'  '+x.name})).sort((a,b) => b.id.localeCompare(a.id));
   const sc = series();
   Plotly.react('c-scen', ['Internal','External'].map(cat => { const r = rows.filter(x=>x.cat===cat);
-    return {type:'bar', orientation:'h', name:cat, y:r.map(x=>x.label), x:r.map(x=>x.n), marker:{color:sc[cat]}, text:r.map(x=>x.n), textposition:'outside',
-      cliponaxis:false, textfont:{color:css('--ink')}, hovertemplate:'%{y}<br>%{x} flagged<extra>'+cat+'</extra>'}; }),
+    return {type:'bar', orientation:'h', name:cat, y:r.map(x=>x.label), x:r.map(x=>x.n), customdata:r.map(x=>x.full), marker:{color:sc[cat]}, text:r.map(x=>x.n), textposition:'outside',
+      cliponaxis:false, textfont:{color:css('--ink')}, hovertemplate:'%{customdata}<br>%{x} flagged<extra>'+cat+'</extra>'}; }),
     layout({height:60+22*Math.max(rows.length,1), barmode:'overlay', yaxis:{categoryorder:'array', categoryarray:rows.map(x=>x.label), automargin:true, showgrid:false, tickfont:{size:11}}}), CFG);
   document.getElementById('t-scen').innerHTML = tbl([{h:'Scenario',k:'id'},{h:'Name',k:'name'},{h:'Type',k:'cat'},{h:'Flagged',k:'n',num:1},{h:'Critical findings',k:'crit',num:1},{h:'Indicative amount',num:1,f:r=>fmt$(r.amt)}], rows.slice().reverse());
 }
@@ -3893,10 +3916,10 @@ function validation(){
      <div class="legend"><span><i style="background:var(--s1);border-radius:50%"></i>Recall</span><span><i style="background:var(--s2);transform:rotate(45deg)"></i>Precision</span></div><div id="c-val"></div></div>
    <div class="card"><h2>All scenarios</h2><div class="scroll">${tbl([{h:'Scenario',k:'scenario_id'},{h:'Name',k:'scenario_name'},{h:'Records',num:1,f:r=>`${r.records_detected}/${r.labelled_records}`},
      {h:'Recall',num:1,f:r=>pct(r.record_recall)},{h:'Entity recall',num:1,f:r=>pct(r.entity_recall)},{h:'Precision',num:1,f:r=>pct(r.precision)}], V.by_scenario)}</div></div></div>`;
-  const sc = series(), y = low.map(r => r.scenario_id+'  '+r.scenario_name);
+  const sc = series(), y = low.map(r => shortLab(r.scenario_id, r.scenario_name)), full = low.map(r => r.scenario_id+'  '+r.scenario_name);
   Plotly.react('c-val', [
-    {type:'scatter', mode:'markers', name:'Recall', y, x:low.map(r=>r.record_recall*100), marker:{size:11, color:sc.Internal, line:{color:css('--surface'), width:2}}, hovertemplate:'%{y}<br>Recall %{x:.1f}%<extra></extra>'},
-    {type:'scatter', mode:'markers', name:'Precision', y, x:low.map(r=>r.precision==null?null:r.precision*100), marker:{size:11, symbol:'diamond', color:sc.External, line:{color:css('--surface'), width:2}}, hovertemplate:'%{y}<br>Precision %{x:.1f}%<extra></extra>'}],
+    {type:'scatter', mode:'markers', name:'Recall', y, customdata:full, x:low.map(r=>r.record_recall*100), marker:{size:11, color:sc.Internal, line:{color:css('--surface'), width:2}}, hovertemplate:'%{customdata}<br>Recall %{x:.1f}%<extra></extra>'},
+    {type:'scatter', mode:'markers', name:'Precision', y, customdata:full, x:low.map(r=>r.precision==null?null:r.precision*100), marker:{size:11, symbol:'diamond', color:sc.External, line:{color:css('--surface'), width:2}}, hovertemplate:'%{customdata}<br>Precision %{x:.1f}%<extra></extra>'}],
     layout({height:70+46*Math.max(low.length,1), xaxis:{range:[80,101.5], ticksuffix:'%', gridcolor:css('--grid'), zeroline:false}, yaxis:{automargin:true, showgrid:false}}), CFG);
 }
 
