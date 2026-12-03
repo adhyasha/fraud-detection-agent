@@ -250,7 +250,7 @@ footer{padding:36px 0 48px;border-top:1px solid var(--rule);font-size:14px;color
     <li>Amounts are values on flagged records, not confirmed losses.</li>
     <li>Every flag needs human review before any action against an employee or customer.</li>
   </ul>
-  <div class="dl"><a class="btn" href="Fraud_Risk_Workbook.xlsx">Download the workbook (Excel)</a><a class="btn" href="Fraud_Risk_Assessment.docx">Download the report (Word)</a></div>
+  <div class="dl">__GUIDE_BUTTON__<a class="btn" href="Fraud_Risk_Workbook.xlsx">Download the workbook (Excel)</a><a class="btn" href="Fraud_Risk_Assessment.docx">Download the report (Word)</a></div>
 </div></section>
 </main>
 <footer><div class="wrap">Fraud Detection Agent &middot; Portfolio project by Sharmila Adhya &middot; Synthetic data, fictional bank &middot; Data run __RUN_AT__</div></footer>
@@ -430,6 +430,8 @@ def build_portfolio(out_dir: str | Path | None = None, dest: str | Path | None =
     repo = f'<a class="btn" href="{html.escape(repo_url)}">View the code on GitHub</a>' if repo_url else ""
     subs = {
         "__REPO_BUTTON__": repo,
+        "__GUIDE_BUTTON__": (f'<a class="btn primary" href="{html.escape(repo_url.rstrip("/"))}/blob/main/docs/07_Getting_Started.md">'
+                             'How to use it on your own data</a>') if repo_url else "",
         "__RECALL__": pct(v.get("overall_record_recall")), "__PRECISION__": pct(v.get("overall_finding_precision")),
         "__INSIDERS__": f'{v.get("insiders_in_review_list", "?")} / {v.get("planted_insiders", "?")}' if v else "n/a",
         "__TXNS__": f'{(k.get("transactions") or 0):,}', "__SCENARIOS__": str(len(SCENARIOS)),

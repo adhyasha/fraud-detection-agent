@@ -6,6 +6,8 @@
 
 **Live project page:** https://adhyasha.github.io/fraud-detection-agent/ · [live dashboard](https://adhyasha.github.io/fraud-detection-agent/dashboard.html)
 
+**Want to use it?** Start with the [Getting Started guide](docs/07_Getting_Started.md): run it on the demo bank in about 10 minutes, or on your own data with no code changes.
+
 **See the results:** [Interactive dashboard](outputs/reports/Fraud_Dashboard.html) · [Fraud Risk Assessment (PDF)](outputs/reports/Fraud_Risk_Assessment.pdf) · [Word](outputs/reports/Fraud_Risk_Assessment.docx) · [Analyst workbook (Excel)](outputs/reports/Fraud_Risk_Workbook.xlsx) · [Project page](portfolio/index.html)
 
 ---
@@ -56,7 +58,7 @@ python run.py                                 # generates synthetic data on firs
 python -m fraud_agent.evaluation.evaluate     # separate step: precision/recall vs the answer key; adds Model Validation to the reports
 python -m pytest -q                           # 56 tests: one per rule, schema, scoring, reports
 ```
-**Use your own data:** copy `fraud_agent/config/schema_map.yaml`, map your columns, then `python run.py --data-dir <folder> --config-dir <folder>`. Rules whose tables are missing are skipped, not failed. Thresholds live in `thresholds.yaml`.
+**Use your own data:** copy `fraud_agent/config/schema_map.yaml`, map your columns, then `python run.py --data-dir <folder> --config-dir <folder>`. Rules whose tables are missing are skipped, not failed. Thresholds live in `thresholds.yaml`. Step-by-step instructions, which tables each sub-agent needs, and what a bank needs before real-world use: [Getting Started guide](docs/07_Getting_Started.md).
 
 ## How it was delivered (project and product view)
 | Phase | Product deliverable | Project management focus |
