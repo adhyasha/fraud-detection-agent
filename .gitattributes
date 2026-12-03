@@ -1,0 +1,7 @@
+# Text files use LF in the repository; documents and images are stored byte-for-byte.
+* text=auto eol=lf
+*.pdf binary
+*.docx binary
+*.xlsx binary
+*.png binary
+*.jpg binary

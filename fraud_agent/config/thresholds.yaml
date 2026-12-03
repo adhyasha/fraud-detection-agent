@@ -1,0 +1,100 @@
+# Detection thresholds, scoring weights and risk tiers.
+# Starting values approved by Sharmila Adhya on 3 Dec 2026 (Phase 3 check-in):
+#   rule thresholds = Fraud Scenario Catalogue defaults
+#   score = 70% rules + 30% Isolation Forest anomaly
+#   tiers = Low <40, Medium 40-64, High 65-84, Critical 85+
+#   Employees to Review = every employee in the High or Critical tier
+# Change values here, not in code. Every finding records the values used.
+
+general:
+  business_hours: [8, 18]          # local hour; events outside count as after-hours
+  vulnerable_age: 65               # age at or above which a customer counts as vulnerable
+  high_balance: 40000              # balance at or above which a customer counts as high-value
+  credit_roles: ["Loan Officer", "Credit Adjudicator", "Branch Manager", "Regional Director"]
+  export_roles: ["Operations Specialist", "Fraud & Compliance Analyst", "Finance & Accounting"]
+  accepted_branch_auth: ["ID Verified", "Chip & PIN", "Chip/Tap"]
+
+# ----------------------------------------------------------------- INT-1
+INT-1:
+  C1-01: {}                                  # any staff-keyed cash-out with no customer authentication
+  C1-02: {dormant_months: 12, outflow_days: 7, prior_view_hours: 24}
+  C1-03: {followup_days: 45}
+  C1-05: {followup_hours: 72, min_outflow: 1000, rare_domain_share: 0.005}
+  C1-06: {min_events: 2, critical_events: 5}
+  C1-07: {max_delay_hours: 24, min_events: 2, critical_events: 8}
+  C1-08: {min_events: 2, critical_events: 8}
+  C1-09: {payment_hours: 48}
+
+# ----------------------------------------------------------------- INT-2
+INT-2:
+  C2-01: {min_increase_pct: 25, deposit_ratio: 1.5, net_to_gross: 0.72}
+  C2-02: {new_customer_days: 60}
+  C2-03: {}
+  C2-04: {kickback_days: 60, min_defaults: 3, default_rate_multiple: 3.0}
+  C2-05: {value_to_median: 1.35, min_pair_loans: 3}
+  C2-06: {}
+  C2-07: {allowed_owners: ["Lawyer Trust Account"]}
+  C2-09: {}
+  C2-10: {min_deferrals: 2}
+
+# ----------------------------------------------------------------- INT-5
+INT-5:
+  C5-02: {role_percentile: 0.99, multiple: 2.0, removable_device_prefixes: ["USB"]}
+  C5-03: {}
+  C5-04: {}
+  C5-05: {concurrent_hours: 12}
+  C5-08: {min_daily_lookups: 8}
+  C5-10: {}
+
+# ----------------------------------------------------------------- EXT-1
+EXT-1:
+  E1-01: {window_hours: 24, min_outflow: 1000}
+  E1-02: {small_amount: 5.0, min_small: 5, burst_minutes: 60, followup_hours: 6}
+  E1-03: {window_hours: 48, min_amount: 3000, typical_multiple: 3.0}
+  E1-04: {window_minutes: 180}
+
+# ----------------------------------------------------------------- EXT-2
+EXT-2:
+  E2-01: {band_low: 9000, band_high: 9999.99, min_deposits: 3, window_days: 21}
+  E2-02: {window_days: 8, min_inbound: 10, min_senders: 8, outflow_days: 10, outflow_share: 0.5}
+  E2-03:
+    round_multiple: 1000
+    min_amount: 10000
+    high_risk_countries: ["Myanmar", "Haiti", "South Sudan", "Yemen", "Syria", "Venezuela", "Nigeria",
+                          "Iran", "North Korea", "Afghanistan"]
+
+# ----------------------------------------------------------------- EXT-3
+EXT-3:
+  E3-01: {min_group: 2}
+  E3-02: {max_history_months: 12, min_amount: 40000}
+  E3-03: {income_ratio: 1.8, min_payroll_deposits: 3, net_to_gross: 0.72}
+
+# ----------------------------------------------------------------- collusion linker
+COLLUSION:
+  LINK-01: {lookback_days: 14, min_victims: 3}
+
+# ----------------------------------------------------------------- scoring
+scoring:
+  severity_points: {Low: 25, Medium: 50, High: 80, Critical: 100}
+  rule_weight: 0.70
+  anomaly_weight: 0.30
+  tiers:                     # lower bound of each tier, inclusive
+    Critical: 85
+    High: 65
+    Medium: 40
+    Low: 0
+  review_tiers: ["Critical", "High"]
+  isolation_forest: {n_estimators: 300, random_state: 42, contamination: auto}
+
+# ----------------------------------------------------------------- orchestrator
+# Sub-agents run in this order. Wave 2 plug-ins are added here as module:Class.
+orchestrator:
+  agents:
+    - fraud_agent.agents.int1_account:AccountTransactionAgent
+    - fraud_agent.agents.int2_loan:LoanMortgageAgent
+    - fraud_agent.agents.int5_insider:InsiderAgent
+    - fraud_agent.agents.ext1_payments:PaymentsCardAgent
+    - fraud_agent.agents.ext2_aml:AMLAgent
+    - fraud_agent.agents.ext3_identity:IdentityAgent
+  linkers:
+    - fraud_agent.agents.collusion:CollusionLinker

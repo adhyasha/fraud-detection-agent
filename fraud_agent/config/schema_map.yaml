@@ -1,0 +1,227 @@
+# Schema map: connects a source dataset to the agent's standard schema.
+#
+# To plug in another bank's data, copy this file, point `source_dir` at the
+# new CSV folder, and change the right-hand side of each column mapping to the
+# source column name. Standard names (left-hand side) must not change.
+#
+#   standard_column: source_column
+#
+# - A table that is missing from the source can be left out: sub-agents that
+#   need it are skipped with a warning instead of failing the run.
+# - Optional columns can be left out: they are created empty.
+# - `value_maps` translate source codes to the standard vocabulary
+#   (see fraud_agent/core/schema.py, VOCABULARY), e.g. "WD" -> "Cash Withdrawal".
+#
+# The agent never reads data/ground_truth/. The loader refuses any path that
+# contains "ground_truth".
+
+dataset_name: "Aurora Maple Bank (fictional, synthetic)"
+source_dir: data/synthetic
+file_format: csv
+
+tables:
+  branches:
+    file: branches.csv
+    columns:
+      branch_id: branch_id
+      branch_name: branch_name
+      city: city
+      region: region
+
+  employees:
+    file: employees.csv
+    columns:
+      employee_id: employee_id
+      first_name: first_name
+      last_name: last_name
+      role: role
+      branch_id: branch_id
+      status: status
+      hire_date: hire_date
+      termination_date: termination_date
+      leave_start: leave_start
+      leave_end: leave_end
+      approval_limit: approval_limit
+      phone: phone
+      home_address: home_address
+      home_postal: home_postal
+      is_contractor: is_contractor
+
+  customers:
+    file: customers.csv
+    columns:
+      customer_id: customer_id
+      first_name: first_name
+      last_name: last_name
+      age: age
+      address: address
+      city: city
+      postal_code: postal_code
+      phone: phone
+      email: email
+      sin_token: sin_token
+      home_branch_id: home_branch_id
+      customer_since: customer_since
+      annual_income: annual_income
+      credit_score: credit_score
+      credit_history_months: credit_history_months
+      is_employee: is_employee
+      employee_id: employee_id
+
+  accounts:
+    file: accounts.csv
+    columns:
+      account_id: account_id
+      customer_id: customer_id
+      account_type: account_type
+      branch_id: branch_id
+      open_date: open_date
+      status: status
+      last_customer_activity: last_customer_activity
+      balance: balance
+      credit_limit: credit_limit
+      assigned_advisor_id: assigned_advisor_id
+
+  transactions:
+    file: transactions.csv
+    columns:
+      txn_id: txn_id
+      account_id: account_id
+      customer_id: customer_id
+      branch_id: branch_id
+      txn_type: txn_type
+      channel: channel
+      timestamp: timestamp
+      amount: amount
+      direction: direction
+      processed_by: processed_by
+      approved_by: approved_by
+      reference_ticket: reference_ticket
+      auth_method: auth_method
+      device_id: device_id
+      city: city
+      country: country
+      ip_country: ip_country
+      merchant_category: merchant_category
+      counterparty_name: counterparty_name
+      counterparty_account: counterparty_account
+      counterparty_country: counterparty_country
+      reversed_txn_id: reversed_txn_id
+      reason_code: reason_code
+
+  teller_cash_log:
+    file: teller_cash_log.csv
+    columns:
+      cash_log_id: cash_log_id
+      txn_id: txn_id
+      timestamp: timestamp
+      teller_id: teller_id
+      branch_id: branch_id
+      txn_type: txn_type
+      slip_amount: slip_amount
+      posted_amount: posted_amount
+      drawer_balanced_eod: drawer_balanced_eod
+
+  account_change_log:
+    file: account_change_log.csv
+    columns:
+      change_id: change_id
+      timestamp: timestamp
+      customer_id: customer_id
+      account_id: account_id
+      change_type: change_type
+      old_value: old_value
+      new_value: new_value
+      initiated_by: initiated_by
+      employee_id: employee_id
+      channel: channel
+      device_id: device_id
+      ip_country: ip_country
+      request_ticket: request_ticket
+      verification_passed: verification_passed
+
+  access_log:
+    file: access_log.csv
+    columns:
+      event_id: event_id
+      timestamp: timestamp
+      employee_id: employee_id
+      event_type: event_type
+      customer_id: customer_id
+      records_count: records_count
+      location: location
+      ip_country: ip_country
+      device_id: device_id
+      business_reason: business_reason
+      linked_reference: linked_reference
+
+  loans:
+    file: loans.csv
+    columns:
+      loan_id: loan_id
+      customer_id: customer_id
+      product: product
+      branch_id: branch_id
+      application_date: application_date
+      officer_id: officer_id
+      approver_id: approver_id
+      broker_id: broker_id
+      appraiser_id: appraiser_id
+      requested_amount: requested_amount
+      approved_amount: approved_amount
+      stated_income_initial: stated_income_initial
+      stated_income_final: stated_income_final
+      credit_score: credit_score
+      credit_bureau_pulled: credit_bureau_pulled
+      property_value: property_value
+      property_postal_fsa: property_postal_fsa
+      decision: decision
+      decision_date: decision_date
+      funded_date: funded_date
+      disbursement_account_id: disbursement_account_id
+      disbursement_account_owner: disbursement_account_owner
+      status: status
+      days_past_due: days_past_due
+
+  loan_change_log:
+    file: loan_change_log.csv
+    columns:
+      loan_change_id: loan_change_id
+      timestamp: timestamp
+      loan_id: loan_id
+      employee_id: employee_id
+      field: field
+      old_value: old_value
+      new_value: new_value
+      second_approver_id: second_approver_id
+      document_ref: document_ref
+      reason: reason
+
+  employee_trades:
+    file: employee_trades.csv
+    columns:
+      trade_id: trade_id
+      timestamp: timestamp
+      employee_id: employee_id
+      ticker: ticker
+      side: side
+      quantity: quantity
+      price: price
+      preclearance_id: preclearance_id
+
+  restricted_list:
+    file: restricted_list.csv
+    columns:
+      ticker: ticker
+      company: company
+      added_date: added_date
+      announcement_date: announcement_date
+      removed_date: removed_date
+      deal_codename: deal_codename
+
+# Source code -> standard value, per table and column. Empty for this dataset
+# because it already uses the standard vocabulary. Example for another bank:
+# value_maps:
+#   transactions:
+#     txn_type: {WD: "Cash Withdrawal", DEP: "Cash Deposit", ETO: "e-Transfer Out"}
+value_maps: {}
