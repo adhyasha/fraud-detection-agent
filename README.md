@@ -4,6 +4,8 @@
 
 > **Synthetic data, fictional bank.** "Aurora Maple Bank" does not exist. No real bank, employee or customer data was used. A flag is a lead for human review, not proof of fraud. People appear by ID and role only.
 
+**Live project page:** https://adhyasha.github.io/fraud-detection-agent/ · [live dashboard](https://adhyasha.github.io/fraud-detection-agent/dashboard.html)
+
 **See the results:** [Interactive dashboard](outputs/reports/Fraud_Dashboard.html) · [Fraud Risk Assessment (PDF)](outputs/reports/Fraud_Risk_Assessment.pdf) · [Word](outputs/reports/Fraud_Risk_Assessment.docx) · [Analyst workbook (Excel)](outputs/reports/Fraud_Risk_Workbook.xlsx) · [Project page](portfolio/index.html)
 
 ---
