@@ -14,6 +14,7 @@ from pathlib import Path
 from ..core.catalog import SCENARIOS
 from ..core.loader import ROOT, load_config
 from .catalogue import rule_catalogue
+from .readme_svg import write_readme_svgs
 from .common import load_inputs, money
 
 FILES = {"Fraud_Dashboard.html": "dashboard.html", "Fraud_Risk_Assessment.pdf": "Fraud_Risk_Assessment.pdf",
@@ -450,6 +451,25 @@ def build_portfolio(out_dir: str | Path | None = None, dest: str | Path | None =
         page = page.replace(key, val)
     (dest / "index.html").write_text(page, encoding="utf-8")
     (dest / ".nojekyll").write_text("")
+    # animated images for the GitHub README (GitHub plays SVG animations but runs no scripts)
+    tiles = []
+    if isinstance(v.get("overall_record_recall"), (int, float)):
+        tiles.append((v["overall_record_recall"] * 100, lambda x: f"{x:.1f}%", "Planted fraud found",
+                      f'recall, {v["labelled_records"]:,} records' if v.get("labelled_records") else "recall"))
+    if isinstance(v.get("overall_finding_precision"), (int, float)):
+        tiles.append((v["overall_finding_precision"] * 100, lambda x: f"{x:.1f}%", "Findings that were real",
+                      "precision"))
+    if v.get("planted_insiders"):
+        tiles.append((v.get("insiders_in_review_list", 0), lambda x, p=v["planted_insiders"]: f"{round(x)} / {p}",
+                      "Insiders on review list", "no false accusations"))
+    if v.get("external_customers_planted"):
+        tiles.append((v.get("external_customers_flagged", 0), lambda x, p=v["external_customers_planted"]: f"{round(x)} / {p}",
+                      "External cases flagged", "victims, mules, applicants"))
+    if not tiles:   # no evaluation step run: show what the agent produced instead
+        tiles = [(k.get("employees_to_review") or 0, lambda x: f"{round(x)}", "Employees to review", "High + Critical"),
+                 (k.get("customers_flagged") or 0, lambda x: f"{round(x):,}", "Customers flagged", "external"),
+                 (len(f), lambda x: f"{round(x):,}", "Findings", "each with a reason")]
+    write_readme_svgs(dest, tiles, rows)
     return dest / "index.html"
 
 

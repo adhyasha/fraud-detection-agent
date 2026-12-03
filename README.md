@@ -6,9 +6,11 @@
 
 ### ▶ [Open the interactive dashboard](https://adhyasha.github.io/fraud-detection-agent/dashboard.html) · [Open the interactive project page](https://adhyasha.github.io/fraud-detection-agent/)
 
-[![Flagged entities by sub-agent: click to open the interactive dashboard](portfolio/chart_subagents.png)](https://adhyasha.github.io/fraud-detection-agent/dashboard.html)
+[![Headline results: click to open the interactive project page](portfolio/readme_stats.svg)](https://adhyasha.github.io/fraud-detection-agent/)
 
-*Click the chart to open the live version: hover any bar or number for detail, filter by tier, sub-agent or branch, and click a row for the plain-English reasons. It works on phones too. GitHub shows HTML files in the repository as code, so the interactive versions are published with GitHub Pages at the links above.*
+[![Who each sub-agent flagged: click to open the interactive dashboard](portfolio/readme_chart.svg)](https://adhyasha.github.io/fraud-detection-agent/dashboard.html)
+
+*Click the numbers or the chart to open the live versions: hover any bar or number for detail, filter by tier, sub-agent or branch, and click a row for the plain-English reasons. It works on phones too. GitHub plays these animations but does not run scripts on a repository page, so the fully interactive versions are published with GitHub Pages.*
 
 **Want to use it?** Start with the [Getting Started guide](docs/07_Getting_Started.md): run it on the demo bank in about 10 minutes, or on your own data with no code changes.
 

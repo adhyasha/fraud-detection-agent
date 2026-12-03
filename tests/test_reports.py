@@ -81,6 +81,13 @@ def test_portfolio_page_is_complete(outputs, thresholds, tmp_path):
     # every sub-agent card lists its rules and who it flagged (IDs only, never names)
     assert page.count('class="pop"') == 14 and "INT1-R01" in page and "E1" in page
     assert "StaffE1" not in page and "NameSEN" not in page
+    # animated README images: valid SVG, a resting final value, and a reduced-motion fallback
+    import xml.etree.ElementTree as ET
+    for name in ("readme_stats.svg", "readme_chart.svg"):
+        svg = (tmp_path / "site" / name).read_text(encoding="utf-8")
+        ET.fromstring(svg)
+        assert "prefers-reduced-motion" in svg and "<script" not in svg
+    assert 'class="final"' in (tmp_path / "site" / "readme_stats.svg").read_text(encoding="utf-8")
 
 
 def test_amounts_count_each_record_once():
