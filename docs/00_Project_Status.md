@@ -10,8 +10,8 @@ Last updated: 3 December 2026. Read this first when resuming work in a new sessi
 - **Phase 5 (Reporting & dashboard): complete, approved by Sharmila.** Excel workbook, Word/PDF assessment (exec summary + analyst appendix), self-contained interactive dashboard.
 - **Phase 6 (Showcase): prepared locally, not yet published.** README, MIT licence, `.gitignore` (data/, CLAUDE.md, .claude/ left out), project page `portfolio/` (built by `python -m fraud_agent.reports.portfolio`, styled like sharmila-adhya.com), GitHub Actions for tests and Pages, `docs/06_Publishing_Guide.md`. Git and GitHub CLI are not installed yet; Sharmila publishes (her sign-in). 56 pytest tests.
 - **Site card added (3 Dec 2026, on Sharmila's OK):** new "Fraud Detection Agent" section at the top of the Portfolio group on the sharmila-adhya.com artifact (version 1796313697-5e8b), plus an "AI project" link in the Portfolio nav. Private until she republishes the site. It says "link coming soon": add the GitHub Pages link once the repo is published.
-- **Repo published (3 Dec 2026):** https://github.com/adhyasha/fraud-detection-agent (public, 72 files, commits use the GitHub no-reply address). Tests workflow passes on GitHub. Pages not yet enabled, so the first "Publish portfolio page" run failed as expected.
-- **Next:** enable Pages (publishing guide step 3), put the live link on the site card, then Wave 2 plug-ins.
+- **Repo published (3 Dec 2026):** https://github.com/adhyasha/fraud-detection-agent (public, 72 files, commits use the GitHub no-reply address). Tests workflow passes on GitHub. Pages enabled; live at https://adhyasha.github.io/fraud-detection-agent/ (dashboard at `dashboard.html`). Site card now links to the live page and the repo (artifact version 1796320525-cdac); Sharmila republishes sharmila-adhya.com to make it public.
+- **Next:** Wave 2 plug-ins.
 
 ## Phase 5 deliverables (`outputs/reports/`, rebuilt by `run.py` and by the evaluation step)
 | File | For | Contents |
