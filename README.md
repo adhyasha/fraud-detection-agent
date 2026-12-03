@@ -4,11 +4,15 @@
 
 > **Synthetic data, fictional bank.** "Aurora Maple Bank" does not exist. No real bank, employee or customer data was used. A flag is a lead for human review, not proof of fraud. People appear by ID and role only.
 
-**Live project page:** https://adhyasha.github.io/fraud-detection-agent/ · [live dashboard](https://adhyasha.github.io/fraud-detection-agent/dashboard.html)
+### ▶ [Open the interactive dashboard](https://adhyasha.github.io/fraud-detection-agent/dashboard.html) · [Open the interactive project page](https://adhyasha.github.io/fraud-detection-agent/)
+
+[![Flagged entities by sub-agent: click to open the interactive dashboard](portfolio/chart_subagents.png)](https://adhyasha.github.io/fraud-detection-agent/dashboard.html)
+
+*Click the chart to open the live version: hover any bar or number for detail, filter by tier, sub-agent or branch, and click a row for the plain-English reasons. It works on phones too. GitHub shows HTML files in the repository as code, so the interactive versions are published with GitHub Pages at the links above.*
 
 **Want to use it?** Start with the [Getting Started guide](docs/07_Getting_Started.md): run it on the demo bank in about 10 minutes, or on your own data with no code changes.
 
-**See the results:** [Interactive dashboard](outputs/reports/Fraud_Dashboard.html) · [Fraud Risk Assessment (PDF)](outputs/reports/Fraud_Risk_Assessment.pdf) · [Word](outputs/reports/Fraud_Risk_Assessment.docx) · [Analyst workbook (Excel)](outputs/reports/Fraud_Risk_Workbook.xlsx) · [Project page](portfolio/index.html)
+**Downloads:** [Fraud Risk Assessment (PDF)](outputs/reports/Fraud_Risk_Assessment.pdf) · [Word](outputs/reports/Fraud_Risk_Assessment.docx) · [Analyst workbook (Excel)](outputs/reports/Fraud_Risk_Workbook.xlsx) · [Dashboard as a file to open offline](outputs/reports/Fraud_Dashboard.html)
 
 ---
 

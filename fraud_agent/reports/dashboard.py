@@ -96,7 +96,9 @@ select,input{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--
 .count{color:var(--ink2);font-size:12.5px;margin-left:auto}
 main{padding:20px 28px 40px;max-width:1400px;margin:0 auto}
 section[hidden]{display:none}
-.grid{display:grid;gap:16px} .g2{grid-template-columns:repeat(auto-fit,minmax(460px,1fr))} .g6{grid-template-columns:repeat(3,minmax(0,1fr))} @media(min-width:1280px){.g6{grid-template-columns:repeat(6,minmax(0,1fr))}} @media(max-width:640px){.g6{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.grid{display:grid;gap:16px} .g2{grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr))}
+.grid>*,.two>*{min-width:0}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch} .g6{grid-template-columns:repeat(3,minmax(0,1fr))} @media(min-width:1280px){.g6{grid-template-columns:repeat(6,minmax(0,1fr))}} @media(max-width:640px){.g6{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
 .card h2{font-size:15px;margin:0 0 2px} .card .desc{color:var(--ink2);font-size:12.5px;margin:0 0 10px}
 .tile .v{font-size:28px;font-weight:600;margin-top:4px} .tile .l{color:var(--ink2);font-size:12.5px} .tile .n{color:var(--ink2);font-size:12px;margin-top:2px}
@@ -114,6 +116,19 @@ details{margin-top:10px} summary{cursor:pointer;color:var(--ink2);font-size:12.5
 .muted{color:var(--ink2)} .small{font-size:12.5px} ul.tight{margin:6px 0;padding-left:18px} ul.tight li{margin:3px 0}
 footer{color:var(--ink2);font-size:12px;text-align:center;padding:20px}
 .legend{display:flex;gap:14px;font-size:12.5px;color:var(--ink2);margin:0 0 6px} .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+/* phones: every tab visible, filters scroll away, tighter padding, wide tables scroll inside their card */
+@media (max-width:640px){
+  header{padding:14px 16px 0} h1{font-size:18px}
+  nav{flex-wrap:wrap;overflow:visible;gap:2px 0}
+  nav button{padding:8px 10px;font-size:13.5px}
+  .filters{position:static;padding:12px 16px;gap:8px 10px}
+  .filters label{flex:1 1 calc(50% - 10px)} select,input{min-width:0;width:100%}
+  .count{margin-left:0;width:100%}
+  main{padding:14px 12px 32px}
+  .card{padding:14px 12px}
+  .scroll{max-height:none}
+  .legend{flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -204,8 +219,10 @@ function tbl(cols, rows, opts={}){
   const h = cols.map(c => `<th class="${c.num?'num':''}">${esc(c.h)}</th>`).join('');
   const b = rows.map((r,i) => `<tr ${opts.click?`class="click${opts.sel&&opts.sel(r)?' sel':''}" tabindex="0" data-i="${i}"`:''}>` +
     cols.map(c => `<td class="${c.num?'num':''}">${c.f ? c.f(r) : esc(r[c.k])}</td>`).join('') + '</tr>').join('');
-  return `<table><thead><tr>${h}</tr></thead><tbody>${b || `<tr><td colspan="${cols.length}" class="muted">Nothing matches the current filters.</td></tr>`}</tbody></table>`;
+  return `<div class="tw"><table><thead><tr>${h}</tr></thead><tbody>${b || `<tr><td colspan="${cols.length}" class="muted">Nothing matches the current filters.</td></tr>`}</tbody></table></div>`;
 }
+// on one-column layouts the detail card sits below the list: bring it into view after a selection
+function toDetail(id){ if (matchMedia('(max-width:1000px)').matches) document.getElementById(id).scrollIntoView({behavior:'smooth', block:'start'}); }
 function bindRows(el, rows, fn){ el.querySelectorAll('tr.click').forEach(tr => { const go = () => fn(rows[+tr.dataset.i]);
   tr.addEventListener('click', go); tr.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault(); go();} }); }); }
 
@@ -256,7 +273,7 @@ function employees(rs, fs){
   el.innerHTML = tbl([{h:'#', f:r => r.rank, num:1}, {h:'Employee', f:r => `<b>${esc(r.entity_id)}</b>`}, {h:'Role',k:'role'}, {h:'Branch',k:'branch_id'},
     {h:'Score', num:1, f:r => `${r.risk_score.toFixed(0)}<div class="bar"><span style="width:${r.risk_score}%"></span></div>`},
     {h:'Tier', f:r => chip(r.tier)}, {h:'Scenarios', k:'scenarios'}], emp, {click:1, sel:r => r.entity_id===state.emp});
-  bindRows(el, emp, r => { state.emp = r.entity_id; employees(reg(), finds(reg())); });
+  bindRows(el, emp, r => { state.emp = r.entity_id; employees(reg(), finds(reg())); toDetail('detail'); });
   const srt = emp.slice().sort((a,b) => a.risk_score-b.risk_score);
   Plotly.react('c-emp', [{type:'bar', orientation:'h', y:srt.map(r=>r.entity_id+'  '+r.role), x:srt.map(r=>r.risk_score), marker:{color:srt.map(r=>S.tier[r.tier])},
     text:srt.map(r=>r.risk_score.toFixed(0)+' '+r.tier), textposition:'outside', cliponaxis:false, textfont:{color:css('--ink')},
@@ -296,7 +313,7 @@ function external(rs){
   const el = document.getElementById('t-cust');
   el.innerHTML = tbl([{h:'Customer', f:r => `<b>${esc(r.entity_id)}</b>`},{h:'Branch',k:'branch_id'},{h:'Score',num:1,f:r=>r.risk_score.toFixed(0)},{h:'Tier',f:r=>chip(r.tier)},
     {h:'Group',k:'perspective'},{h:'Scenarios',k:'scenarios'},{h:'Amount',num:1,f:r=>fmt$(r.total_amount)}], cus, {click:1, sel:r => r.entity_id===state.cust});
-  bindRows(el, cus, r => { state.cust = r.entity_id; external(reg()); });
+  bindRows(el, cus, r => { state.cust = r.entity_id; external(reg()); toDetail('cdetail'); });
   const r = cus.find(x => x.entity_id===state.cust), d = document.getElementById('cdetail');
   d.innerHTML = r ? caseDetail(r, D.findings.filter(f => f.entity_type==='Customer' && f.entity_id===r.entity_id)) : '<h2>Customer detail</h2><p class="desc">Select a customer.</p>';
 }
