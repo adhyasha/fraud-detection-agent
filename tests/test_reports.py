@@ -78,6 +78,9 @@ def test_portfolio_page_is_complete(outputs, thresholds, tmp_path):
     page = build_portfolio(outputs, tmp_path / "site", repo_url="https://github.com/example/repo").read_text(encoding="utf-8")
     assert "__" not in page and "Synthetic data, fictional bank" in page and "github.com/example/repo" in page
     assert (tmp_path / "site" / "dashboard.html").exists()
+    # every sub-agent card lists its rules and who it flagged (IDs only, never names)
+    assert page.count('class="pop"') == 14 and "INT1-R01" in page and "E1" in page
+    assert "StaffE1" not in page and "NameSEN" not in page
 
 
 def test_amounts_count_each_record_once():

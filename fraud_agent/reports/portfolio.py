@@ -12,7 +12,8 @@ import shutil
 from pathlib import Path
 
 from ..core.catalog import SCENARIOS
-from ..core.loader import ROOT
+from ..core.loader import ROOT, load_config
+from .catalogue import rule_catalogue
 from .common import load_inputs, money
 
 FILES = {"Fraud_Dashboard.html": "dashboard.html", "Fraud_Risk_Assessment.pdf": "Fraud_Risk_Assessment.pdf",
@@ -124,7 +125,34 @@ figcaption{font-size:14px;color:var(--muted);margin-top:8px}
 .tip b{display:block;font-size:14.5px;margin-bottom:2px}
 .tview{margin-top:12px;font-size:14px}.tview summary{cursor:pointer;color:var(--accent);font-weight:600}
 .tview table{margin-top:10px}
-.card{transition:border-color .2s,box-shadow .2s}.card.hl{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.card{transition:border-color .2s,box-shadow .2s;position:relative}.card.hl{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+/* rules / flagged popovers on each sub-agent card */
+.card.popping{z-index:6}
+.card p.meta{color:var(--muted)}
+.pop-btn{font:inherit;font-size:15px;color:var(--accent);background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
+.pop-btn:hover,.pop-btn[aria-expanded=true]{text-decoration-style:solid}
+.pop{position:absolute;left:-1px;right:-1px;top:calc(100% + 6px);min-width:300px;background:var(--deep);color:var(--deep-text);border-radius:10px;padding:14px 16px;box-shadow:0 10px 30px rgba(11,27,51,.3);font-size:13.5px;line-height:1.45;max-height:340px;overflow:auto;animation:popin .18s ease-out}
+.pop::before{content:"";position:absolute;top:-6px;left:28px;width:12px;height:12px;background:var(--deep);transform:rotate(45deg)}
+@keyframes popin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.card .pop p{color:var(--deep-text);margin-top:0;font-size:inherit}
+.card .pop p.pn{color:var(--deep-muted);margin-top:10px;font-size:12px}
+.card .pop p.ph2{margin-top:12px}
+.pop .ph{font-weight:600;font-size:14px;display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.pop .ph span{font-weight:400;color:var(--deep-muted);font-size:12.5px;align-self:end}
+.pop .ph2{font-weight:600;margin:12px 0 6px}
+.pop ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.pop .rl li{display:grid;grid-template-columns:76px 1fr auto;gap:10px;align-items:baseline}
+.pop .rid{font-size:12px;font-weight:700;letter-spacing:.03em;color:#5FD8C8}
+.pop .rc{font-family:var(--serif);font-size:16px;text-align:right}.pop .rc.zero{color:var(--deep-muted)}
+.pop .tcs{display:flex;flex-wrap:wrap;gap:6px}
+.pop .tc{border-radius:999px;padding:3px 10px;background:rgba(255,255,255,.08);font-size:12.5px}
+.pop .tc b{font-weight:700;margin-left:2px}
+.pop .tc::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--deep-muted)}
+.pop .t-critical::before{background:#FF8A80}.pop .t-high::before{background:#FFB74D}.pop .t-medium::before{background:#FFE082}
+.pop .cl li{display:grid;gap:2px;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,.1)}.pop .cl li:last-child{border:0;padding-bottom:0}
+.pop .cid{font-weight:600;font-size:13px}.pop .cr{color:var(--deep-muted)}
+.pop .pn{margin-top:10px;font-size:12px;color:var(--deep-muted)}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}
 @media (prefers-reduced-motion:reduce){.bar .fill,.stat::before,.stat .more{transition:none}}
 @media (max-width:640px){.bar{grid-template-columns:1fr;gap:6px}}
 table{width:100%;border-collapse:collapse;margin-top:24px;font-size:15.5px;background:var(--surface);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
@@ -278,14 +306,81 @@ footer{padding:36px 0 48px;border-top:1px solid var(--rule);font-size:14px;color
     c.addEventListener("mouseleave",function(){b.classList.remove("on");});
   });
 })();
+(function(){
+  /* sub-agent card popovers: hover or focus to peek, click/tap to pin, Esc or click elsewhere to close */
+  var open=null,pinned=false,timer=null;
+  function panel(b){return document.getElementById(b.getAttribute("aria-controls"));}
+  function close(){if(!open)return;panel(open).hidden=true;open.setAttribute("aria-expanded","false");
+    open.closest(".card").classList.remove("popping");open=null;pinned=false;}
+  function show(b){clearTimeout(timer);if(open===b)return;close();panel(b).hidden=false;b.setAttribute("aria-expanded","true");
+    b.closest(".card").classList.add("popping");open=b;}
+  function later(){if(!pinned){clearTimeout(timer);timer=setTimeout(close,250);}}
+  document.querySelectorAll(".pop-btn").forEach(function(b){var p=panel(b);
+    b.addEventListener("mouseenter",function(){if(!pinned)show(b);});
+    b.addEventListener("mouseleave",later);
+    b.addEventListener("focus",function(){if(!pinned)show(b);});
+    b.addEventListener("blur",function(e){if(!pinned&&!(e.relatedTarget&&p.contains(e.relatedTarget)))close();});
+    b.addEventListener("click",function(){if(open===b&&pinned)close();else{show(b);pinned=true;}});
+    p.addEventListener("mouseenter",function(){clearTimeout(timer);});
+    p.addEventListener("mouseleave",later);
+  });
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&open){var b=open;close();b.focus();}});
+  document.addEventListener("click",function(e){if(open&&!e.target.closest(".pop,.pop-btn"))close();});
+})();
 </script>
 </body>
 </html>
 """
 
 
+SEV = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3}
+TIERS = ["Critical", "High", "Medium", "Low"]
+
+
+def _short(text: str, n: int = 110) -> str:
+    text = " ".join(str(text).split())
+    return text if len(text) <= n else text[:n - 1].rstrip(" ,;") + "…"
+
+
+def _card(aid, name, desc, rules_label, findings, register, rcat) -> str:
+    """One sub-agent card with two popovers: its rules, and who it flagged (IDs and roles only)."""
+    e = html.escape
+    fa = findings[findings.agent_id == aid]
+    n = int(fa.entity_id.nunique())
+    kind = "customers" if aid.startswith("EXT") else "employees"
+    # rules popover: every rule of the agent, with how many it flagged (0 if it never fired)
+    per_rule = fa.groupby("rule_id").entity_id.nunique()
+    rows = "".join(
+        f'<li><span class="rid">{e(r.rule_id)}</span><span class="rn">{e(r.rule)}</span>'
+        f'<span class="rc{" zero" if not per_rule.get(r.rule_id, 0) else ""}">{int(per_rule.get(r.rule_id, 0))}</span></li>'
+        for r in rcat[rcat.agent_id == aid].itertuples())
+    rules_pop = (f'<p class="ph">{e(rules_label.capitalize())} in {e(aid)} <span>{e(kind)} flagged</span></p>'
+                 f'<ul class="rl">{rows}</ul>')
+    # flagged popover: tier mix and the highest-scoring cases
+    reg = register[register.entity_id.isin(fa.entity_id.unique())]
+    tiers = reg.tier.value_counts()
+    chips = "".join(f'<span class="tc t-{t.lower()}">{t} <b>{int(tiers[t])}</b></span>' for t in TIERS if tiers.get(t, 0))
+    top = reg.sort_values(["risk_score", "total_amount"], ascending=False).head(3)
+    cases = ""
+    for r in top.itertuples():
+        mine = fa[fa.entity_id == r.entity_id].assign(s=lambda d: d.severity.map(SEV)).sort_values(["s", "amount"], ascending=[True, False])
+        reason = mine.reason.iloc[0] if len(mine) else r.top_reasons
+        role = "" if str(r.role) == "Customer" else f" &middot; {e(str(r.role))}"
+        cases += (f'<li><span class="cid">{e(r.entity_id)}{role} &middot; {e(r.tier)} {int(round(r.risk_score))}</span>'
+                  f'<span class="cr">{e(_short(reason))}</span></li>')
+    flag_pop = (f'<p class="ph">{n} {e(kind)} flagged by {e(aid)}</p><div class="tcs">{chips}</div>'
+                + (f'<p class="ph2">Highest risk scores</p><ul class="cl">{cases}</ul>' if cases else "")
+                + '<p class="pn">Shown by ID and role only. A flag is a lead for review, not proof of fraud.</p>')
+    pid = f"pop-{aid}"
+    return (f'<div class="card" id="agent-{aid}"><div class="id">{aid}</div><h3>{e(name)}</h3><p>{e(desc)}</p>'
+            f'<p class="meta"><button type="button" class="pop-btn" aria-expanded="false" aria-controls="{pid}-r">{e(rules_label)}</button>'
+            f' &middot; <button type="button" class="pop-btn" aria-expanded="false" aria-controls="{pid}-f">{n} flagged</button></p>'
+            f'<div class="pop" id="{pid}-r" role="region" aria-label="{e(aid)} rules" hidden>{rules_pop}</div>'
+            f'<div class="pop" id="{pid}-f" role="region" aria-label="{e(aid)} flagged" hidden>{flag_pop}</div></div>')
+
+
 def build_portfolio(out_dir: str | Path | None = None, dest: str | Path | None = None,
-                    repo_url: str | None = None) -> Path:
+                    repo_url: str | None = None, thresholds: dict | None = None) -> Path:
     out = Path(out_dir) if out_dir else ROOT / "outputs"
     dest = Path(dest) if dest else ROOT / "portfolio"
     reports = out / "reports"
@@ -298,15 +393,13 @@ def build_portfolio(out_dir: str | Path | None = None, dest: str | Path | None =
     pct = lambda x: f"{x:.1%}" if isinstance(x, (int, float)) else "n/a"  # noqa: E731
     stats = {a["agent_id"]: a for a in inp.summary.get("agents", [])}
     f = inp.findings
+    rcat = rule_catalogue(thresholds or load_config()[1])
     f_ent = f.assign(fam=f.agent_id).groupby("fam").entity_id.nunique()
     def rules(aid):
         n = stats.get(aid, {}).get("rules", 0)
         return f'{n} rule{"" if n == 1 else "s"}'
 
-    cards = "".join(
-        f'<div class="card" id="agent-{aid}"><div class="id">{aid}</div><h3>{html.escape(name)}</h3><p>{html.escape(desc)}</p>'
-        f'<p>{rules(aid)} &middot; {int(f_ent.get(aid, 0))} flagged</p></div>'
-        for aid, name, desc in SUB_AGENTS)
+    cards = "".join(_card(aid, name, desc, rules(aid), f, inp.register, rcat) for aid, name, desc in SUB_AGENTS)
     # interactive bar chart (largest first), employees vs customers
     total = {"int": 0, "ext": 0}
     rows = []
