@@ -54,8 +54,8 @@ TEMPLATE = """<!doctype html>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Spectral:wght@400;500&display=swap">
 <style>
 :root{--paper:#FBFCFD;--surface:#FFFFFF;--section:#EAF4F1;--ink:#0B1B33;--body:#2C384B;--muted:#516073;--rule:#D3DCE4;--accent:#00796B;--accent-ink:#FFFFFF;--tint:#D8F0EA;--deep:#0B1B33;--deep-text:#F2F6FB;--deep-muted:#B4C1D4;--focus:#B45309;
---serif:"Spectral",Georgia,serif;--sans:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-@media (prefers-color-scheme:dark){:root{--paper:#0A1322;--surface:#121F35;--section:#0E1A2D;--ink:#F2F6FB;--body:#CDD7E4;--muted:#A3B1C6;--rule:#26385A;--accent:#4FD6C4;--accent-ink:#04221E;--tint:#0F3330;--deep:#050C18;--focus:#FBBF24}}
+--serif:"Spectral",Georgia,serif;--sans:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ext:#B7791F}
+@media (prefers-color-scheme:dark){:root{--ext:#F6B73C;--paper:#0A1322;--surface:#121F35;--section:#0E1A2D;--ink:#F2F6FB;--body:#CDD7E4;--muted:#A3B1C6;--rule:#26385A;--accent:#4FD6C4;--accent-ink:#04221E;--tint:#0F3330;--deep:#050C18;--focus:#FBBF24}}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--body);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
 a{color:var(--accent);text-underline-offset:3px}
@@ -94,8 +94,39 @@ ul.ticks{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px}
 ul.ticks li{padding-left:28px;position:relative}
 ul.ticks li::before{content:"";position:absolute;left:4px;top:6px;width:6px;height:11px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(45deg)}
 figure{margin:28px 0 0;background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:16px}
-figure img{width:100%;height:auto;display:block}
 figcaption{font-size:14px;color:var(--muted);margin-top:8px}
+/* stats: hover or focus reveals what the number means */
+.stat{position:relative;outline-offset:-2px;transition:background .2s}
+.stat::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .3s ease}
+.stat:hover,.stat:focus-visible{background:var(--tint)}.stat:hover::before,.stat:focus-visible::before{transform:scaleX(1)}
+.stat .more{font-size:13.5px;color:var(--body);line-height:1.45;max-height:0;opacity:0;overflow:hidden;transition:max-height .3s ease,opacity .3s ease,margin .3s ease}
+.stat:hover .more,.stat:focus-visible .more{max-height:90px;opacity:1;margin-top:8px}
+@media (hover:none){.stat .more{max-height:none;opacity:1;margin-top:8px}}
+/* interactive bar chart */
+.chart{position:relative;padding:22px 24px}
+.chart-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;margin-bottom:14px}
+.chart-head h3{font-size:20px}
+.legend{display:flex;gap:18px;list-style:none;margin:0;padding:0;font-size:14px;color:var(--muted)}
+.legend li{display:flex;align-items:center;gap:7px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.sw.int,.bar.int .fill{background:var(--accent)}
+.sw.ext,.bar.ext .fill{background:var(--ext)}
+.bars{display:grid;gap:4px}
+.bar{display:grid;grid-template-columns:minmax(150px,230px) 1fr;align-items:center;gap:14px;width:100%;padding:7px 8px;margin:0;border:0;border-radius:6px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.bar:hover,.bar:focus-visible,.bar.on{background:var(--tint)}
+.bar .name{font-size:14.5px;color:var(--ink);line-height:1.25}.bar .name b{color:var(--accent);font-size:12.5px;letter-spacing:.04em;margin-right:6px}
+.bar .track{display:flex;align-items:center;gap:10px;min-width:0}
+.bar .fill{height:18px;border-radius:0 4px 4px 0;width:0;transition:width .9s cubic-bezier(.2,.7,.2,1)}
+.bar .val{font-family:var(--serif);font-size:18px;color:var(--ink);min-width:2ch}
+.chart.in .fill{width:var(--w)}
+.bars:hover .bar:not(:hover) .fill{opacity:.45}
+.tip{position:absolute;z-index:2;max-width:280px;background:var(--deep);color:var(--deep-text);font-size:13.5px;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 6px 24px rgba(11,27,51,.25);pointer-events:none}
+.tip b{display:block;font-size:14.5px;margin-bottom:2px}
+.tview{margin-top:12px;font-size:14px}.tview summary{cursor:pointer;color:var(--accent);font-weight:600}
+.tview table{margin-top:10px}
+.card{transition:border-color .2s,box-shadow .2s}.card.hl{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+@media (prefers-reduced-motion:reduce){.bar .fill,.stat::before,.stat .more{transition:none}}
+@media (max-width:640px){.bar{grid-template-columns:1fr;gap:6px}}
 table{width:100%;border-collapse:collapse;margin-top:24px;font-size:15.5px;background:var(--surface);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
 th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--rule);vertical-align:top}
 th{font-size:13.5px;color:var(--muted);font-weight:600}
@@ -125,10 +156,10 @@ footer{padding:36px 0 48px;border-top:1px solid var(--rule);font-size:14px;color
     __REPO_BUTTON__
   </div>
   <div class="stats" role="list">
-    <div class="stat" role="listitem"><div class="num">__RECALL__</div><div class="lab">of planted fraud records found</div></div>
-    <div class="stat" role="listitem"><div class="num">__PRECISION__</div><div class="lab">of findings were real fraud</div></div>
-    <div class="stat" role="listitem"><div class="num">__INSIDERS__</div><div class="lab">planted insiders on the review list</div></div>
-    <div class="stat" role="listitem"><div class="num">__TXNS__</div><div class="lab">transactions analysed in about 8 seconds</div></div>
+    <div class="stat" role="listitem" tabindex="0"><div class="num" data-count>__RECALL__</div><div class="lab">of planted fraud records found</div><div class="more">Recall: share of the __PLANTED_RECORDS__ planted fraud records that at least one rule caught.</div></div>
+    <div class="stat" role="listitem" tabindex="0"><div class="num" data-count>__PRECISION__</div><div class="lab">of findings were real fraud</div><div class="more">Precision: findings backed by a planted record. The rest are look-alikes for analyst triage.</div></div>
+    <div class="stat" role="listitem" tabindex="0"><div class="num" data-count>__INSIDERS__</div><div class="lab">planted insiders on the review list</div><div class="more">Planted insiders who scored High or Critical and so appear on the Employees to Review list.</div></div>
+    <div class="stat" role="listitem" tabindex="0"><div class="num" data-count>__TXNS__</div><div class="lab">transactions analysed in about 8 seconds</div><div class="more">12 months of activity across __STAFF__ staff and __CUSTOMERS__ customers, end to end on a laptop.</div></div>
   </div>
 </div></div>
 
@@ -149,8 +180,14 @@ footer{padding:36px 0 48px;border-top:1px solid var(--rule);font-size:14px;color
   <h2>Six sub-agents and a linker, one review list</h2>
   <p class="intro">Wave 1 covers __SCENARIOS__ fraud scenarios with __RULES__ rules. Wave 2 adds payroll and expenses, financial reporting, vendors and cyber as plug-ins.</p>
   <div class="cards">__CARDS__</div>
-  <figure><img src="chart_subagents.png" alt="Bar chart of distinct employees or customers flagged by each sub-agent: __SUBAGENT_ALT__" loading="lazy" width="1400" height="640">
-  <figcaption>Who each sub-agent flagged on the synthetic bank (__STAFF__ staff, __CUSTOMERS__ customers).</figcaption></figure>
+  <figure class="chart" aria-labelledby="chart-title">
+    <div class="chart-head"><h3 id="chart-title">Who each sub-agent flagged</h3>
+      <ul class="legend" aria-label="Legend"><li><i class="sw int"></i>Employees (internal)</li><li><i class="sw ext"></i>Customers (external)</li></ul></div>
+    <div class="bars" role="list">__BARS__</div>
+    <div class="tip" role="status" aria-live="polite" hidden></div>
+    <figcaption>Distinct employees or customers with at least one finding, on the synthetic bank (__STAFF__ staff, __CUSTOMERS__ customers). Hover, tap or tab to a bar for detail; select it to jump to that sub-agent.</figcaption>
+    <details class="tview"><summary>Table view</summary><table><thead><tr><th>Sub-agent</th><th>Flagged</th><th>Type</th></tr></thead><tbody>__BAR_ROWS__</tbody></table></details>
+  </figure>
 </div></section>
 
 <section><div class="wrap grid2">
@@ -162,10 +199,10 @@ footer{padding:36px 0 48px;border-top:1px solid var(--rule);font-size:14px;color
     <tr><td><a href="Fraud_Risk_Workbook.xlsx">Analyst workbook</a></td><td>Investigators: every finding, score and rule threshold</td></tr>
   </tbody></table></div>
   <div><h2>Results</h2>
-  <table><tbody>
-    <tr><td class="n">__REVIEW__</td><td>employees to review (High + Critical) out of __STAFF__, each with reasons and a recommended action</td></tr>
-    <tr><td class="n">__EXTERNAL__</td><td>external victims, mule accounts and fraudulent applicants flagged out of __EXT_PLANTED__</td></tr>
-    <tr><td class="n">__AMOUNT__</td><td>indicative amount on flagged records, each transaction counted once</td></tr>
+  <table class="results"><tbody>
+    <tr><td class="n" data-count>__REVIEW__</td><td>employees to review (High + Critical) out of __STAFF__, each with reasons and a recommended action</td></tr>
+    <tr><td class="n" data-count>__EXTERNAL__</td><td>external victims, mule accounts and fraudulent applicants flagged out of __EXT_PLANTED__</td></tr>
+    <tr><td class="n" data-count>__AMOUNT__</td><td>indicative amount on flagged records, each transaction counted once</td></tr>
   </tbody></table>
   <p class="caveat"><b>Honest caveat.</b> The rules and the planted fraud come from the same catalogue, so these figures prove the pipeline works end to end, not real-world accuracy. Validation follows OSFI E-23 practice: the detection code never sees the answer key.</p></div>
 </div></section>
@@ -189,6 +226,59 @@ footer{padding:36px 0 48px;border-top:1px solid var(--rule);font-size:14px;color
 </div></section>
 </main>
 <footer><div class="wrap">Fraud Detection Agent &middot; Portfolio project by Sharmila Adhya &middot; Synthetic data, fictional bank &middot; Data run __RUN_AT__</div></footer>
+<script>
+(function(){
+  var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* numbers count up when they come into view, like the figures on sharmila-adhya.com */
+  function countText(el){
+    var target=el.getAttribute("data-final")||el.textContent; el.setAttribute("data-final",target);
+    if(reduce||!/\\d/.test(target))return;
+    var t0=null,dur=1200;
+    function step(ts){if(t0===null)t0=ts;var k=Math.min(1,(ts-t0)/dur),e=1-Math.pow(1-k,3);
+      el.textContent=target.replace(/\\d[\\d,]*(\\.\\d+)?/g,function(m){var dec=(m.split(".")[1]||"").length,c=m.indexOf(",")>=0,v=parseFloat(m.replace(/,/g,""))*e;
+        return c?Math.round(v).toLocaleString("en-CA"):v.toFixed(dec);});
+      if(k<1)requestAnimationFrame(step);else el.textContent=target;}
+    requestAnimationFrame(step);
+  }
+  var chart=document.querySelector(".chart");
+  if("IntersectionObserver" in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(en){
+      if(!en.isIntersecting)return; var t=en.target; io.unobserve(t);
+      if(t===chart)t.classList.add("in"); else t.querySelectorAll("[data-count]").forEach(countText);
+    });},{threshold:.25});
+    document.querySelectorAll(".stats,.results").forEach(function(b){io.observe(b);});
+    if(chart)io.observe(chart);
+  } else if(chart) chart.classList.add("in");
+  if(!chart)return;
+  /* bar tooltips (hover, tap or keyboard focus) and links to the sub-agent cards */
+  var tip=chart.querySelector(".tip");
+  function card(b){return document.getElementById("agent-"+b.getAttribute("data-id"));}
+  function show(b){
+    chart.querySelectorAll(".bar.on").forEach(function(x){x.classList.remove("on");});
+    document.querySelectorAll(".card.hl").forEach(function(x){x.classList.remove("hl");});
+    b.classList.add("on"); var c=card(b); if(c)c.classList.add("hl");
+    tip.innerHTML=b.getAttribute("data-tip"); tip.hidden=false;
+    var cr=chart.getBoundingClientRect(), vr=b.querySelector(".val").getBoundingClientRect(), rr=b.getBoundingClientRect();
+    var x=vr.right-cr.left+16, y=rr.top-cr.top+rr.height/2-tip.offsetHeight/2;
+    if(x+tip.offsetWidth>cr.width-12){x=Math.max(12,vr.right-cr.left-tip.offsetWidth);y=rr.bottom-cr.top+6;}  /* no room: drop below the bar */
+    tip.style.left=x+"px"; tip.style.top=y+"px";
+  }
+  function hide(){tip.hidden=true;chart.querySelectorAll(".bar.on").forEach(function(x){x.classList.remove("on");});
+    document.querySelectorAll(".card.hl").forEach(function(x){x.classList.remove("hl");});}
+  chart.querySelectorAll(".bar").forEach(function(b){
+    b.addEventListener("mouseenter",function(){show(b);});
+    b.addEventListener("focus",function(){show(b);});
+    b.addEventListener("mouseleave",hide); b.addEventListener("blur",hide);
+    b.addEventListener("click",function(){var c=card(b); if(c){c.scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"});
+      c.classList.add("hl"); setTimeout(function(){c.classList.remove("hl");},1800);}});
+  });
+  document.querySelectorAll(".card[id^=agent-]").forEach(function(c){
+    var b=chart.querySelector('.bar[data-id="'+c.id.slice(6)+'"]'); if(!b)return;
+    c.addEventListener("mouseenter",function(){b.classList.add("on");});
+    c.addEventListener("mouseleave",function(){b.classList.remove("on");});
+  });
+})();
+</script>
 </body>
 </html>
 """
@@ -209,13 +299,41 @@ def build_portfolio(out_dir: str | Path | None = None, dest: str | Path | None =
     stats = {a["agent_id"]: a for a in inp.summary.get("agents", [])}
     f = inp.findings
     f_ent = f.assign(fam=f.agent_id).groupby("fam").entity_id.nunique()
+    def rules(aid):
+        n = stats.get(aid, {}).get("rules", 0)
+        return f'{n} rule{"" if n == 1 else "s"}'
+
     cards = "".join(
-        f'<div class="card"><div class="id">{aid}</div><h3>{html.escape(name)}</h3><p>{html.escape(desc)}</p>'
-        f'<p>{stats.get(aid, {}).get("rules", "")} rules &middot; '
-        f'{int(f_ent.get(aid, 0))} flagged</p></div>'
+        f'<div class="card" id="agent-{aid}"><div class="id">{aid}</div><h3>{html.escape(name)}</h3><p>{html.escape(desc)}</p>'
+        f'<p>{rules(aid)} &middot; {int(f_ent.get(aid, 0))} flagged</p></div>'
         for aid, name, desc in SUB_AGENTS)
+    # interactive bar chart (largest first), employees vs customers
+    total = {"int": 0, "ext": 0}
+    rows = []
+    for aid, name, desc in SUB_AGENTS:
+        kind = "ext" if aid.startswith("EXT") else "int"
+        n = int(f_ent.get(aid, 0))
+        total[kind] += n
+        rows.append((n, aid, name, kind))
+    rows.sort(key=lambda r: -r[0])
+    top = max([r[0] for r in rows] + [1])
+    bars, bar_rows = [], []
+    for n, aid, name, kind in rows:
+        who = ("customer" if kind == "ext" else "employee") + ("" if n == 1 else "s")
+        label = "Linker" if aid == "LINK" else aid
+        share = n / total[kind] if total[kind] else 0
+        side = "external" if kind == "ext" else "internal"
+        tip = (f"<b>{html.escape(label)} {html.escape(name)}</b>{n} {who} flagged, using {rules(aid)}. "
+               f"That is {share:.0%} of everyone flagged by the {side} agents. Select to see what it covers.")
+        bars.append(
+            f'<button class="bar {kind}" role="listitem" data-id="{aid}" data-tip="{html.escape(tip)}" '
+            f'aria-label="{html.escape(label)} {html.escape(name)}: {n} {who} flagged">'
+            f'<span class="name"><b>{html.escape(label)}</b>{html.escape(name)}</span>'
+            f'<span class="track"><span class="fill" style="--w:{max(n / top * 85, 1.2):.1f}%"></span>'
+            f'<span class="val">{n}</span></span></button>')
+        bar_rows.append(f"<tr><td>{html.escape(label)} {html.escape(name)}</td><td>{n}</td>"
+                        f"<td>{'Customers (external)' if kind == 'ext' else 'Employees (internal)'}</td></tr>")
     phases = "".join(f"<li><b>{html.escape(t)}</b><span>{html.escape(d)}</span></li>" for t, d in PHASES)
-    alt = ", ".join(f"{a} {int(n)}" for a, n in f_ent.sort_values(ascending=False).items())
     repo = f'<a class="btn" href="{html.escape(repo_url)}">View the code on GitHub</a>' if repo_url else ""
     subs = {
         "__REPO_BUTTON__": repo,
@@ -228,7 +346,9 @@ def build_portfolio(out_dir: str | Path | None = None, dest: str | Path | None =
         "__EXTERNAL__": str(v.get("external_customers_flagged", k.get("customers_flagged"))),
         "__EXT_PLANTED__": str(v.get("external_customers_planted", "planted cases")),
         "__AMOUNT__": money(k["exposure_internal"] + k["exposure_external"]),
-        "__SUBAGENT_ALT__": html.escape(alt), "__RUN_AT__": html.escape(str(k.get("run_at"))),
+        "__BARS__": "".join(bars), "__BAR_ROWS__": "".join(bar_rows),
+        "__PLANTED_RECORDS__": f'{v["labelled_records"]:,}' if v.get("labelled_records") else "planted",
+        "__RUN_AT__": html.escape(str(k.get("run_at"))),
     }
     page = TEMPLATE
     for key, val in subs.items():
