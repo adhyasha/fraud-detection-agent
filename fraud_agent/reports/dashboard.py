@@ -51,6 +51,9 @@ def payload(inp: Inputs, thresholds: dict) -> dict:
         agents=inp.summary.get("agents", []),
         validation=None if not v else dict(summary=v["summary"], by_scenario=_records(v["by_scenario"])),
         validation_note=inp.validation_note,
+        memory=None if not inp.memory else dict(
+            summary=inp.memory["summary"], runs=_records(inp.memory["runs"]),
+            decisions=_records(inp.memory["decisions"]), feedback=_records(inp.memory["feedback"])),
         style=dict(tier=TIER_COLOR, tier_text=TIER_TEXT, series=SERIES, series_dark=SERIES_DARK, seq=SEQ_BLUE),
     )
 
@@ -85,7 +88,7 @@ header{background:var(--surface);border-bottom:1px solid var(--border);padding:1
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
 h1{font-size:20px;margin:0;color:var(--accent)} .sub{color:var(--ink2);font-size:13px;margin-top:2px}
 .notice{margin:12px 0 0;padding:8px 12px;background:var(--notice);color:var(--notice-ink);border-radius:6px;font-size:12.5px}
-nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px}
 nav button{border:0;background:none;color:var(--ink2);padding:10px 14px;font:inherit;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
 nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--s1);font-weight:600}
 nav button:hover{background:var(--wash)}
@@ -113,6 +116,7 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover,tbody tr.click:focus{backgro
 details{margin-top:10px} summary{cursor:pointer;color:var(--ink2);font-size:12.5px}
 .evid{font-family:Consolas,ui-monospace,monospace;font-size:11.5px;color:var(--ink2);word-break:break-all}
 .two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px} @media(max-width:1000px){.two{grid-template-columns:1fr}}
+.tag{display:inline-block;padding:1px 8px;border:1px solid var(--axis);border-radius:10px;font-size:12px;color:var(--ink);white-space:nowrap} .tag.hot{font-weight:600;border-color:var(--ink2)} .tag.quiet{color:var(--ink2);border-style:dashed}
 .muted{color:var(--ink2)} .small{font-size:12.5px} ul.tight{margin:6px 0;padding-left:18px} ul.tight li{margin:3px 0}
 footer{color:var(--ink2);font-size:12px;text-align:center;padding:20px}
 .legend{display:flex;gap:14px;font-size:12.5px;color:var(--ink2);margin:0 0 6px} .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
@@ -193,6 +197,9 @@ footer{color:var(--ink2);font-size:12px;text-align:center;padding:20px}
   <div class="card"><h2>Recommended preventive measures</h2><p class="desc">Per scenario: preventive control, the detective control this agent automates, the owning line of defence (Three Lines), COSO component and Canadian reference. Filtered to scenarios with findings in the current view.</p><div class="scroll" id="t-ctl"></div></div>
   <div class="card" style="margin-top:16px"><h2>Programme-level measures</h2><div id="t-prog"></div></div>
 </section>
+<section id="memory" hidden>
+  <div id="mem"></div>
+</section>
 <section id="validation" hidden>
   <div id="val"></div>
 </section>
@@ -259,8 +266,8 @@ function finds(rs){ const keys = new Set(rs.map(r => r.entity_type+'|'+r.entity_
 // ------------------------------------------------------------------ views
 function overview(rs, fs){
   const k = D.kpi, emp = rs.filter(r => r.entity_type==='Employee'), cus = rs.filter(r => r.entity_type==='Customer');
-  const rev = emp.filter(r => r.tier==='Critical'||r.tier==='High'), sum = (a,t) => a.filter(f=>f.category===t && f.counted).reduce((s,f)=>s+(+f.amount||0),0);
-  const tiles = [['Employees to Review', rev.length, `of ${k.staff.toLocaleString()} staff (High + Critical)`],
+  const rev = emp.filter(r => (r.tier==='Critical'||r.tier==='High') && !r.held_back), held = emp.filter(r => r.held_back).length, sum = (a,t) => a.filter(f=>f.category===t && f.counted).reduce((s,f)=>s+(+f.amount||0),0);
+  const tiles = [['Employees to Review', rev.length, `of ${k.staff.toLocaleString()} staff (High + Critical)` + (held ? `; ${held} held back after review` : '')],
     ['Critical employees', emp.filter(r=>r.tier==='Critical').length, 'escalate within 24 hours'],
     ['Customers flagged', cus.length, `${cus.filter(r=>r.tier==='Critical').length} Critical`],
     ['Findings', fs.length, `${new Set(fs.map(f=>f.rule_id)).size} rules fired`],
@@ -291,11 +298,11 @@ function overview(rs, fs){
 
 function employees(rs, fs){
   let emp = rs.filter(r => r.entity_type==='Employee');
-  if (state.tier==='All') emp = emp.filter(r => r.tier==='Critical' || r.tier==='High');
+  if (state.tier==='All') emp = emp.filter(r => (r.tier==='Critical' || r.tier==='High') && !r.held_back);
   const el = document.getElementById('t-emp');
   el.innerHTML = tbl([{h:'#', f:r => r.rank, num:1}, {h:'Employee', f:r => `<b>${esc(r.entity_id)}</b>`}, {h:'Role',k:'role'}, {h:'Branch',k:'branch_id'},
     {h:'Score', num:1, f:r => `${r.risk_score.toFixed(0)}<div class="bar"><span style="width:${r.risk_score}%"></span></div>`},
-    {h:'Tier', f:r => chip(r.tier)}, {h:'Scenarios', k:'scenarios'}], emp, {click:1, sel:r => r.entity_id===state.emp});
+    {h:'Tier', f:r => chip(r.tier)}, {h:'Scenarios', k:'scenarios'}, ...memCol()], emp, {click:1, sel:r => r.entity_id===state.emp});
   bindRows(el, emp, r => { state.emp = r.entity_id; employees(reg(), finds(reg())); toDetail('detail'); });
   const srt = emp.slice().sort((a,b) => a.risk_score-b.risk_score);
   Plotly.react('c-emp', [{type:'bar', orientation:'h', y:srt.map(r=>r.entity_id+'  '+r.role), x:srt.map(r=>r.risk_score), marker:{color:srt.map(r=>S.tier[r.tier])},
@@ -311,6 +318,7 @@ function caseDetail(r, fs){
   <tr><td>Rule score (70%)</td><td class="num">${r.rule_score.toFixed(0)}</td></tr><tr><td>Anomaly percentile (30%)</td><td class="num">${r.anomaly_score.toFixed(0)}</td></tr>
   <tr><td>Scenarios</td><td class="num">${esc(r.scenarios)}</td></tr></tbody></table>
   <p style="margin:12px 0 4px"><b>Recommended action:</b> ${esc(r.recommended_action)}</p>
+  ${r.memory_status ? `<p style="margin:8px 0 4px"><b>Case memory:</b> ${memTag(r)} ${esc(r.memory_note)}</p>` : ''}
   <h2 style="margin-top:14px">Findings (${fs.length})</h2>` + fs.map(f => `<div style="border-top:1px solid var(--grid);padding:8px 0">
     <div>${chip(f.severity)} <b>${esc(f.rule_id)}</b> <span class="muted">${esc(f.scenario_id)} ${esc(f.scenario_name)}</span></div>
     <div style="margin:4px 0">${esc(f.reason)}</div>
@@ -335,7 +343,7 @@ function external(rs){
   document.getElementById('ext-tiles').innerHTML = Object.entries(groups).map(([p,n]) => `<div class="card tile"><div class="l">${esc(p)}</div><div class="v">${n}</div></div>`).join('');
   const el = document.getElementById('t-cust');
   el.innerHTML = tbl([{h:'Customer', f:r => `<b>${esc(r.entity_id)}</b>`},{h:'Branch',k:'branch_id'},{h:'Score',num:1,f:r=>r.risk_score.toFixed(0)},{h:'Tier',f:r=>chip(r.tier)},
-    {h:'Group',k:'perspective'},{h:'Scenarios',k:'scenarios'},{h:'Amount',num:1,f:r=>fmt$(r.total_amount)}], cus, {click:1, sel:r => r.entity_id===state.cust});
+    {h:'Group',k:'perspective'},{h:'Scenarios',k:'scenarios'},{h:'Amount',num:1,f:r=>fmt$(r.total_amount)}, ...memCol()], cus, {click:1, sel:r => r.entity_id===state.cust});
   bindRows(el, cus, r => { state.cust = r.entity_id; external(reg()); toDetail('cdetail'); });
   const r = cus.find(x => x.entity_id===state.cust), d = document.getElementById('cdetail');
   d.innerHTML = r ? caseDetail(r, D.findings.filter(f => f.entity_type==='Customer' && f.entity_id===r.entity_id)) : '<h2>Customer detail</h2><p class="desc">Select a customer.</p>';
@@ -370,25 +378,54 @@ function validation(){
     layout({height:70+46*Math.max(low.length,1), xaxis:{range:[80,101.5], ticksuffix:'%', gridcolor:css('--grid'), zeroline:false}, yaxis:{automargin:true, showgrid:false}}), CFG);
 }
 
+// ------------------------------------------------------------------ case memory
+const MEM_HOT = ['Rising','Returned','Reopened','Review due'];
+function memTag(r){ if (!r.memory_status) return '';
+  const cls = MEM_HOT.includes(r.memory_status) ? 'tag hot' : (r.memory_status==='Held back' ? 'tag quiet' : 'tag');
+  const ch = r.score_change!=null && r.score_change!==0 ? ` ${r.score_change>0?'+':''}${Math.round(r.score_change)}` : '';
+  return `<span class="${cls}" title="${esc(r.memory_note)}">${esc(r.memory_status)}${ch}</span>`; }
+function memCol(){ return D.memory ? [{h:'Since last run', f:memTag}] : []; }
+function memory(rs){
+  const el = document.getElementById('mem'), M = D.memory;
+  if (!M) { el.innerHTML = `<div class="card"><h2>Case memory</h2><p>Case memory was off for this run (python run.py --no-memory).</p></div>`; return; }
+  const count = s => rs.filter(r => r.memory_status===s).length, s = M.summary;
+  const tiles = [['Earlier runs remembered', s.previous_runs, 'compared with this run'], ['New', count('New'), 'first time flagged'],
+    ['Rising', count('Rising'), 'score up since last flagged'], ['Returned or reopened', count('Returned')+count('Reopened')+count('Review due'), 'back after a gap, new evidence or review date'],
+    ['Held back', count('Held back'), 'cleared by a reviewer, no new evidence'], ['Reviewer decisions', M.decisions.length, 'kept in the audit trail']];
+  const order = ['Reopened','Rising','Returned','Review due','New','Held back','Repeat'];
+  const changed = rs.filter(r => r.memory_status && r.memory_status!=='Repeat').sort((a,b) => order.indexOf(a.memory_status)-order.indexOf(b.memory_status) || b.risk_score-a.risk_score);
+  el.innerHTML = `<div class="grid g6">${tiles.map(t => `<div class="card tile"><div class="l">${t[0]}</div><div class="v">${t[1]}</div><div class="n">${t[2]}</div></div>`).join('')}</div>
+   <div class="notice" style="margin:16px 0">The agent remembers every earlier run and every reviewer decision (outputs/memory/). Reviewers record outcomes in <b>decisions.csv</b>: Confirmed fraud, Under investigation, False positive or Cleared. A cleared case is held back until its review date unless new evidence appears. Rules are never retuned automatically: rule feedback suggests, a person decides.</div>
+   <div class="two"><div class="card"><h2>What changed since the last run</h2><p class="desc">${changed.length ? 'Everyone except straight repeats, most urgent first. Hover a label for the full note.' : (s.previous_runs ? 'No changes: every flagged entity was also flagged last run.' : 'This is the first run memory has seen, so everyone is new.')}</p>
+     <div class="scroll">${tbl([{h:'ID', f:r => `<b>${esc(r.entity_id)}</b>`}, {h:'Type', k:'entity_type'}, {h:'Status', f:memTag}, {h:'Score', num:1, f:r => r.risk_score.toFixed(0)}, {h:'Tier', f:r => chip(r.tier)}, {h:'Note', k:'memory_note'}], changed.slice(0, 200))}</div></div>
+   <div class="card"><h2>Reviewer decisions (audit trail)</h2><p class="desc">Append-only: a changed decision is a new row. Applied on the run after it is recorded.</p>
+     <div class="scroll">${M.decisions.length ? tbl([{h:'ID',k:'entity_id'},{h:'Decision',k:'decision'},{h:'Reason',k:'reason'},{h:'Reviewer',k:'reviewer'},{h:'Decided',k:'decided_on'},{h:'Review by',k:'review_by'}], M.decisions.slice().reverse()) : '<p class="muted">No decisions recorded yet.</p>'}</div>
+     <h2 style="margin-top:16px">Rule feedback</h2><p class="desc">For each rule: reviewed cases it flagged and how many were confirmed or false positives.</p>
+     ${M.feedback.length ? tbl([{h:'Rule',k:'rule_id'},{h:'Reviewed',num:1,k:'reviewed_cases'},{h:'Confirmed',num:1,k:'confirmed'},{h:'False pos.',num:1,k:'false_positive_or_cleared'},{h:'Suggestion',k:'suggestion'}], M.feedback) : '<p class="muted">Appears once reviewers record decisions.</p>'}
+     <h2 style="margin-top:16px">Run history</h2>${tbl([{h:'Run',num:1,k:'run_id'},{h:'Run at',f:r => esc(String(r.run_at).replace('T',' '))},{h:'Findings',num:1,k:'findings'},{h:'Flagged',num:1,k:'flagged'}], M.runs.slice().reverse().slice(0, 12))}</div></div>`;
+}
+
 function about(){
   const a = D.agents.map(x => `<li><b>${esc(x.agent_id)} ${esc(x.agent)}</b>: ${x.rules} rules, ${x.findings} findings</li>`).join('');
   document.getElementById('about-how').innerHTML = `<p>Each sub-agent applies <b>explainable rules</b> from the Fraud Scenario Catalogue. Every finding states its reason in plain English and lists the evidence record IDs. An <b>Isolation Forest</b> scores how unusual each employee is compared with role peers.
    <b>Risk score = 70% rules + 30% anomaly</b>, so an anomaly alone never rises above Low. Tiers: Low &lt;40, Medium 40-64, High 65-84, Critical 85+.</p>
    <ul class="tight">${a}</ul>
    <p><b>Aligned to:</b> OSFI E-21 (operational risk), B-13 (technology and cyber), E-23 (model risk); FINTRAC / PCMLTFA; Three Lines model; COSO 2013; ACFE Fraud Tree.</p>
+   <p><b>Case memory:</b> the agent remembers earlier runs and reviewer decisions, labels each flag New, Repeat, Rising, Returned or Reopened, holds back cases cleared by a reviewer until new evidence appears, and keeps an append-only audit trail (see the Case memory tab).</p>
    <p><b>Limitations:</b> rules find only the patterns they describe; household links are leads, not proof; thresholds need tuning on real outcomes; amounts are indicative; every flag needs human review before any action.</p>
    <p class="muted">Data run ${esc(D.kpi.run_at)} | ${esc(D.kpi.dataset)} | ${esc(D.kpi.period)}</p>`;
   document.getElementById('t-rules').innerHTML = tbl([{h:'Rule',k:'rule_id'},{h:'Scenario',k:'scenario_id'},{h:'Rule',k:'rule'},{h:'Thresholds',f:r=>`<span class="evid">${esc(r.thresholds==='{}'?'fixed logic':r.thresholds)}</span>`}], D.rules);
 }
 
 // ------------------------------------------------------------------ shell
-const TABS = [['overview','Overview'],['employees','Employees to Review'],['typologies','Fraud typologies'],['external','External cases'],['controls','Preventive measures'],['validation','Model validation'],['about','About']];
+const TABS = [['overview','Overview'],['employees','Employees to Review'],['typologies','Fraud typologies'],['external','External cases'],['controls','Preventive measures'],['memory','Case memory'],['validation','Model validation'],['about','About']];
 function render(){
   const rs = reg(), fs = finds(rs);
   document.getElementById('f-count').textContent = `${rs.length} flagged entities, ${fs.length} findings in view`;
   TABS.forEach(([id]) => document.getElementById(id).hidden = id!==state.tab);
   if (state.tab==='overview') overview(rs, fs); if (state.tab==='employees') employees(rs, fs); if (state.tab==='typologies') typologies(rs, fs);
   if (state.tab==='external') external(rs); if (state.tab==='controls') controls(fs); if (state.tab==='validation') validation(); if (state.tab==='about') about();
+  if (state.tab==='memory') memory(rs);
 }
 function init(){
   const m = D.meta; document.getElementById('title').textContent = `${m.project}: ${m.bank}`;

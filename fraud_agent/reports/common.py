@@ -42,6 +42,7 @@ class Inputs:
     validation: dict | None = None          # {"summary":..., "by_scenario": df, "by_rule": df} when current
     validation_note: str = ""
     kpi: dict = field(default_factory=dict)
+    memory: dict | None = None              # {"summary", "runs", "decisions", "feedback"} when case memory ran
 
 
 def _read(p: Path) -> pd.DataFrame:
@@ -69,8 +70,18 @@ def load_inputs(out_dir: str | Path) -> Inputs:
             inp.validation_note = "Validation results are from an earlier run and were not used. Run the evaluation step again."
     else:
         inp.validation_note = "Validation not run yet (python -m fraud_agent.evaluation.evaluate)."
+    if "memory" in summary:
+        inp.memory = dict(summary=summary["memory"], runs=_read(out / "memory_runs.csv"),
+                          decisions=_read(out / "memory_decisions_log.csv"), feedback=_read(out / "memory_rule_feedback.csv"))
     inp.kpi = kpis(inp)
     return inp
+
+
+def held_back(reg: pd.DataFrame) -> pd.Series:
+    """True for entities case memory holds back (cleared by a reviewer, no new evidence)."""
+    if "held_back" not in reg:
+        return pd.Series(False, index=reg.index)
+    return reg.held_back.astype(str).str.lower().eq("true")
 
 
 MONEY_TABLES = ("transactions", "loans", "teller_cash_log", "employee_trades")

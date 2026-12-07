@@ -107,5 +107,5 @@ Fraud analysts in Canadian banks review alerts from several disconnected systems
 - Network/graph analytics for fraud rings
 - An LLM-written narrative for each case (e.g. Claude), with human review
 - French-language outputs
-- Feedback loop: investigator outcomes retrain the model
+- Feedback loop: investigator outcomes retrain the model (first step delivered: case memory records outcomes and reports per-rule false-positive rates; thresholds are still changed by a person)
 - Integration with case-management tools

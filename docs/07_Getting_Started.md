@@ -78,6 +78,19 @@ No code changes are needed. You describe your data in one configuration file.
 
 5. **Review the first list with the people who know the business.** Expect some false positives at first. Tune thresholds in `thresholds.yaml` and re-run; each run takes seconds.
 
+6. **Record what reviewers decided.** The agent keeps a case memory in `<results folder>/memory/`. Add one row per decision to `decisions.csv`:
+
+   | Column | Example |
+   |---|---|
+   | `entity_id` | E0209 |
+   | `decision` | Confirmed fraud, Under investigation, False positive or Cleared |
+   | `reason` | Cash-outs were approved estate payouts |
+   | `reviewer` | 2L Fraud analyst (a role is enough) |
+   | `decided_on` | 2026-12-05 |
+   | `review_by` | 2027-03-31 (optional; default 180 days) |
+
+   On the next run, each flag is labelled New, Repeat, Rising, Returned or Reopened. A case marked False positive or Cleared is held back from the review list until its review date, unless new evidence appears. The Case memory tab, the workbook and the report show what changed, the decision log and which rules produce the most false positives. Run with `--no-memory` to start fresh without it.
+
 ## Before real-world use
 The accuracy figures on the project page (for example, 99.6% of planted fraud found) come from synthetic data that was planted from the same scenario catalogue the rules were written from. They show the pipeline works end to end, not how it will perform on real data.
 
@@ -88,7 +101,7 @@ A bank or credit union would need, at a minimum:
 - **Clear ownership** under the Three Lines model: who reviews flags, who tunes rules, who signs off
 - **Human review of every flag** before any action against an employee or a customer
 
-What it does **not** include: live data feeds, case management, alert workflow, or automated actions. Those belong to the bank's existing fraud and AML platforms; the agent's outputs can feed them.
+What it does **not** include: live data feeds, full case management, alert workflow, or automated actions. Its case memory is a local decision log and audit trail, not a replacement for a case-management system. Those belong to the bank's existing fraud and AML platforms; the agent's outputs can feed them.
 
 ## Licence
 MIT. You can use, change and share the code freely, including commercially, as long as you keep the copyright notice. See [LICENSE](../LICENSE). It comes with no warranty.

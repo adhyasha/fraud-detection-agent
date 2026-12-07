@@ -13,6 +13,7 @@ Last updated: 3 December 2026. Read this first when resuming work in a new sessi
 - **Repo published (3 Dec 2026):** https://github.com/adhyasha/fraud-detection-agent (public, 72 files, commits use the GitHub no-reply address). Tests workflow passes on GitHub. Pages enabled; live at https://adhyasha.github.io/fraud-detection-agent/ (dashboard at `dashboard.html`). Site card now links to the live page and the repo (artifact version 1796320525-cdac); Sharmila republishes sharmila-adhya.com to make it public.
 - **sharmila-adhya.com updated (3 Dec 2026, Netlify production deploy 6b11bba2c90e7e7ecf16d3b3):** "Agentic AI project" section (id `aiproject`) in the Portfolio group, with menu entry, scroll/heading-sweep/active-state like the other tabs, GitHub profile link in footer, contact card and structured data, card figures count up. The site re-renders from its JS template, so changes live in the template code, not the static HTML. Same edits on the site artifact (version 1796323724-cbdb). The Netlify site is linked to a Netlify-hosted Git repo; a future build from that repo would publish the repo's content instead.
 - **Project page:** interactive bar chart (tooltips, linked cards, table view) and count-up figures.
+- **Case memory added (7 Dec 2026, on Sharmila's OK):** `fraud_agent/core/memory.py`. Local SQLite history of runs, entities and findings (stable finding keys); reviewer decisions from `outputs/memory/decisions.csv` (append-only audit trail); flags labelled New / Repeat / Rising / Returned / Reopened / Review due / Held back; per-rule false-positive feedback (suggestions only, no automatic retuning). Shown in a new Case memory dashboard tab, three workbook sheets and a report subsection. Settings under `memory:` in thresholds.yaml; `--no-memory` turns it off. `outputs/memory/` is not committed. 63 pytest tests.
 - **Next:** Wave 2 plug-ins.
 
 ## Phase 5 deliverables (`outputs/reports/`, rebuilt by `run.py` and by the evaluation step)
@@ -70,6 +71,7 @@ To plug in another dataset: copy `fraud_agent/config/schema_map.yaml`, map its c
 | 2026-12-03 | Portfolio branding on every page: "Fraud Detection Agent: Aurora Maple Bank (fictional)", "Portfolio project by Sharmila Adhya", synthetic-data notice |
 | 2026-12-03 | Model validation gets its own tab/section, always with the "same catalogue" caveat |
 | 2026-12-03 | Phase 5 approved. Phase 6 defaults (questions unanswered, recommended options taken): public repo with code + docs + reports, no synthetic data; MIT licence; no software installed and nothing published without Sharmila's OK |
+| 2026-12-07 | Case memory: SQLite + decisions CSV (no new dependencies); a False positive / Cleared case is held back until its review date (default 180 days) unless new evidence appears; rules are never retuned automatically |
 
 ## How to regenerate the data
 ```

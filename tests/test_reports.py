@@ -100,3 +100,30 @@ def test_amounts_count_each_record_once():
     ])
     assert counted_once(f).tolist() == [True, False, True, True, False]
     assert exposure(f) == 1700
+
+
+def test_case_memory_reaches_every_report(bank, thresholds, tmp_path):
+    """Two runs with memory, one reviewer decision: the held-back case leaves the review list in every output."""
+    from fraud_agent.core.memory import apply_memory
+    for i in range(6):
+        bank.tx("A1", "Cash Withdrawal", 800 + i, T0 + D(i), "Branch", processed_by="E1",
+                auth_method="None (ID not scanned)")
+    orch, out = Orchestrator(thresholds=thresholds), tmp_path / "outputs"
+    data = bank.data()
+    res = orch.run(data)
+    apply_memory(res, out, thresholds)
+    orch.write(res, out)
+    assert set(res.register.memory_status) == {"New"} and "E1" in set(res.employees_to_review.employee_id)
+    pd.DataFrame([dict(entity_id="E1", decision="False positive", reason="approved payouts", reviewer="2L Fraud",
+                       decided_on="2026-01-05", review_by="2099-01-01")]).to_csv(out / "memory" / "decisions.csv", index=False)
+    res = orch.run(data)
+    apply_memory(res, out, thresholds)
+    orch.write(res, out)
+    assert "E1" not in set(res.employees_to_review.employee_id)
+    assert res.summary["memory"]["held_back"] == ["E1"]
+    paths = build_all(out, thresholds)
+    sheets = load_workbook(paths["xlsx"], read_only=True).sheetnames
+    assert {"Case Memory", "Decisions Log", "Rule Feedback"} <= set(sheets)
+    html = paths["html"].read_text(encoding="utf-8")
+    assert "Case memory" in html and "approved payouts" in html
+    assert "Held back after review" in paths["md"].read_text(encoding="utf-8")

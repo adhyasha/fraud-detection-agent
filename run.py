@@ -9,6 +9,11 @@ Writes to outputs/:
     employees_to_review.csv employees in the review tiers (High + Critical), ranked
     employee_scores.csv     all employees: behaviour features, anomaly score, risk score
     run_summary.json        run statistics per sub-agent
+    memory_*.csv            case memory: run log, reviewer decisions log, rule feedback
+
+Case memory (outputs/memory/) remembers earlier runs and reviewer decisions:
+flags are labelled New / Repeat / Rising / Returned / Reopened / Held back.
+Record outcomes in outputs/memory/decisions.csv; they apply on the next run.
 
 The agent never reads data/ground_truth/. To measure accuracy against the
 synthetic answer key, run the separate evaluation step afterwards:
@@ -34,6 +39,8 @@ def main(argv=None) -> int:
     ap.add_argument("--config-dir", help="folder with schema_map.yaml and thresholds.yaml")
     ap.add_argument("--out", default=str(ROOT / "outputs"))
     ap.add_argument("--no-reports", action="store_true", help="skip the Excel/Word/PDF/dashboard build")
+    ap.add_argument("--memory-dir", help="case memory folder (default: <out>/memory)")
+    ap.add_argument("--no-memory", action="store_true", help="run without case memory (nothing remembered or used)")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO if a.verbose else logging.WARNING, format="%(levelname)s %(message)s")
@@ -48,6 +55,15 @@ def main(argv=None) -> int:
     print(f"Loaded {len(data)} tables ({sum(len(v) for v in data.values()):,} rows); "
           f"{len(report.warnings)} schema warning(s).")
     res = orch.run(data)
+    mem_cfg = orch.thresholds.get("memory", {})
+    if mem_cfg.get("enabled", True) and not a.no_memory:
+        from fraud_agent.core.memory import apply_memory
+        mem, rep = apply_memory(res, a.out, orch.thresholds, a.memory_dir)
+        counts = ", ".join(f"{v} {k.lower()}" for k, v in rep.counts.items()) or "nothing flagged"
+        print(f"Case memory: {rep.previous_runs} earlier run(s); {counts}; "
+              f"{rep.decisions_imported} new reviewer decision(s) imported ({mem.decisions_path}).")
+        for msg in rep.decisions_rejected:
+            print(f"  decisions.csv: {msg}")
     out = orch.write(res, a.out)
 
     print("\nSub-agent results")

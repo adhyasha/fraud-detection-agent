@@ -27,6 +27,7 @@ Canadian banks fight fraud from two directions: **internal** (employees misusing
 - **Links internal and external cases** (collusion linker): an employee who looked up several customers shortly before each was hit by an account takeover.
 - **Scores every employee and customer 0-100**: 70% rule evidence + 30% Isolation Forest anomaly (compared with peers in the same role). An anomaly alone can never exceed *Low*.
 - **Explains every flag in plain English** with the record IDs behind it, and recommends an action by tier.
+- **Remembers between runs (case memory)**: labels each flag New, Repeat, Rising, Returned or Reopened; applies reviewer decisions (a case cleared as a false positive is held back until new evidence appears); keeps an append-only audit trail; and reports which rules produce the most false positives. Nothing is retuned automatically.
 - **Produces bank-ready deliverables**: an Employees to Review list, an executive report (Word/PDF), an analyst workbook (Excel) and an offline interactive dashboard.
 
 | Sub-agent | Covers | Rules |
@@ -62,8 +63,10 @@ OSFI E-21 (operational risk), OSFI B-13 (technology and cyber), OSFI E-23 (model
 pip install -r requirements.txt
 python run.py                                 # generates synthetic data on first run (~45 s), detects, writes outputs/ and outputs/reports/
 python -m fraud_agent.evaluation.evaluate     # separate step: precision/recall vs the answer key; adds Model Validation to the reports
-python -m pytest -q                           # 56 tests: one per rule, schema, scoring, reports
+python -m pytest -q                           # 63 tests: one per rule, schema, scoring, case memory, reports
 ```
+**Record reviewer decisions:** after a run, add rows to `outputs/memory/decisions.csv` (`entity_id, decision, reason, reviewer, decided_on, review_by`; decision is Confirmed fraud, Under investigation, False positive or Cleared). The next run applies them and shows the result in the Case memory tab, the workbook and the report. `--no-memory` runs without memory.
+
 **Use your own data:** copy `fraud_agent/config/schema_map.yaml`, map your columns, then `python run.py --data-dir <folder> --config-dir <folder>`. Rules whose tables are missing are skipped, not failed. Thresholds live in `thresholds.yaml`. Step-by-step instructions, which tables each sub-agent needs, and what a bank needs before real-world use: [Getting Started guide](docs/07_Getting_Started.md).
 
 ## How it was delivered (project and product view)
@@ -84,12 +87,13 @@ Decisions and status: [docs/00_Project_Status.md](docs/00_Project_Status.md).
 - Household links (same surname and address) are leads, not proof of a relationship.
 - Amounts are values on flagged records, not confirmed losses.
 - Every finding needs human review before any employment or customer action.
-- Out of scope: real data, live feeds, case management, and automated actions against people or accounts.
+- Case memory is a light audit trail and decision log, not a case-management system; it is stored locally in SQLite.
+- Out of scope: real data, live feeds, full case management, and automated actions against people or accounts.
 
 ## Repository map
 ```
 fraud_agent/config/     schema_map.yaml, thresholds.yaml
-fraud_agent/core/       schema, loader (refuses the answer key), links, scoring
+fraud_agent/core/       schema, loader (refuses the answer key), links, scoring, case memory
 fraud_agent/agents/     one file per sub-agent + collusion linker
 fraud_agent/reports/    Excel, Word/PDF, dashboard builders
 fraud_agent/evaluation/ precision/recall against the answer key

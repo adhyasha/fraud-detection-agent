@@ -98,3 +98,14 @@ orchestrator:
     - fraud_agent.agents.ext3_identity:IdentityAgent
   linkers:
     - fraud_agent.agents.collusion:CollusionLinker
+
+# ----------------------------------------------------------------- case memory
+# What the agent remembers between runs (fraud_agent/core/memory.py). Stored in
+# <out>/<folder>/case_memory.sqlite; reviewers record outcomes in <out>/<folder>/decisions.csv.
+memory:
+  enabled: true
+  folder: memory
+  rising_points: 10              # score increase since last flagged that counts as "Rising"
+  quiet_days: 180                # a False positive / Cleared case is held back this long when no review_by date is given
+  min_reviewed_for_tuning: 5     # closed reviews a rule needs before rule feedback judges it
+  false_positive_rate_flag: 0.5  # at or above this share of false positives, suggest a threshold review

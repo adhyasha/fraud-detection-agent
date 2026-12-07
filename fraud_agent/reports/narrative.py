@@ -10,7 +10,7 @@ import pandas as pd
 
 from .catalogue import rule_catalogue, scenario_summary
 from .charts import build_charts
-from .common import BANK, CREDIT, FOOTER, NOTICE, PROJECT, Inputs, exposure, money
+from .common import BANK, CREDIT, FOOTER, NOTICE, PROJECT, Inputs, exposure, held_back, money
 from .controls import PROGRAMME, controls_table
 from .md_export import to_docx, to_pdf
 
@@ -146,6 +146,30 @@ def build_markdown(inp: Inputs, thresholds: dict, chart_dir: Path) -> str:
     if len(wl):
         a("**Medium watchlist:** " + "; ".join(f"{r.entity_id} ({r.role}, {r.branch_id}, score {r.risk_score:.0f}): "
                                                f"{cell(why('Employee', r.entity_id), 200)}" for r in wl.itertuples()))
+    if inp.memory and "memory_status" in reg:
+        s = inp.memory["summary"]
+        cnt = reg.memory_status.value_counts()
+        a("### Case memory: what changed since the last run")
+        if not s.get("previous_runs"):
+            a("This is the first run the agent's case memory has seen, so every flag is new. From the next run, each flag "
+              "is labelled New, Repeat, Rising, Returned or Reopened, and reviewer decisions recorded in "
+              "`outputs/memory/decisions.csv` are applied.")
+        else:
+            a(f"Compared with {s['previous_runs']} earlier run(s): " + ", ".join(f"{int(cnt.get(x, 0))} {x.lower()}" for x in
+              ["New", "Rising", "Returned", "Reopened", "Review due", "Held back", "Repeat"] if cnt.get(x, 0)) + ".")
+            hot = reg[reg.memory_status.isin(["Rising", "Returned", "Reopened", "Review due"])].head(15)
+            if len(hot):
+                a(table(["ID", "Type", "Status", "Score", "Tier", "Note"],
+                        [[r.entity_id, r.entity_type, r.memory_status, f"{r.risk_score:.0f}", r.tier, cell(r.memory_note, 220)]
+                         for r in hot.itertuples()]))
+            hb = reg[held_back(reg)]
+            if len(hb):
+                a("**Held back after review** (not on the list above): " + "; ".join(
+                    f"{r.entity_id} ({cell(r.memory_note, 200)})" for r in hb.head(10).itertuples()))
+        fb = inp.memory["feedback"]
+        flag = fb[fb.suggestion.astype(str).str.contains("review this rule")] if len(fb) else fb
+        if len(flag):
+            a("**Rule feedback from reviewer decisions:** " + "; ".join(f"{r.rule_id}: {r.suggestion}" for r in flag.itertuples()))
     a("<<<PAGEBREAK>>>")
 
     # ---------------------------------------------------------------- 4. typology

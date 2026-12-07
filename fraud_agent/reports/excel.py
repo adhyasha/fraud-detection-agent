@@ -28,7 +28,7 @@ def _sheet(xw, name: str, df: pd.DataFrame, tier_col: str | None = "tier", bar_c
     for i, col in enumerate(df.columns, start=1):
         letter = get_column_letter(i)
         sample = df[col].astype(str).head(200)
-        width = min(max(len(str(col)) + 2, int(sample.str.len().quantile(0.9)) + 2 if len(sample) else 10), 70)
+        width = min(max(len(str(col)) + 2, int(sample.str.len().fillna(0).quantile(0.9)) + 2 if len(sample) else 10), 70)
         if col in WRAP:
             width = 70 if col in ("reason", "top_reasons", "evidence") else 45
         ws.column_dimensions[letter].width = max(width, 9)
@@ -92,6 +92,13 @@ def build_workbook(inp: Inputs, thresholds: dict, path: Path) -> Path:
         ("Rule Catalogue", "All rules, the data they use and their current thresholds"),
         ("Employee Scores", "All employees: behaviour features and anomaly score"),
     ]
+    if inp.memory:
+        s = inp.memory["summary"]
+        cover.append(("Case memory", f"{s.get('previous_runs', 0)} earlier run(s) remembered; "
+                      + ", ".join(f"{v} {k.lower()}" for k, v in s.get("status_counts", {}).items())))
+        sheets_help += [("Case Memory", "New / Repeat / Rising / Returned / Reopened / Held back, with score change and notes"),
+                        ("Decisions Log", "Reviewer decisions, append-only audit trail"),
+                        ("Rule Feedback", "Per rule: reviewed cases, confirmed vs false positives, suggestion")]
     with pd.ExcelWriter(path, engine="openpyxl") as xw:
         cov = pd.DataFrame(cover, columns=["Item", "Value"])
         ws = _sheet(xw, "Summary", cov, tier_col=None)
@@ -124,4 +131,14 @@ def build_workbook(inp: Inputs, thresholds: dict, path: Path) -> Path:
             _sheet(xw, "Model Validation", inp.validation["by_scenario"], tier_col=None)
             _sheet(xw, "Validation by Rule", inp.validation["by_rule"], tier_col=None)
         _sheet(xw, "Employee Scores", inp.employee_scores, bar_col="risk_score")
+        if inp.memory:
+            mcols = ["entity_type", "entity_id", "role", "risk_score", "tier", "memory_status", "previous_score",
+                     "score_change", "runs_flagged", "first_flagged", "last_decision", "held_back", "memory_note"]
+            _sheet(xw, "Case Memory", inp.register[[c for c in mcols if c in inp.register]])
+            dec = inp.memory["decisions"]
+            _sheet(xw, "Decisions Log", dec if len(dec) else pd.DataFrame(
+                [{"note": "No reviewer decisions yet. Record them in outputs/memory/decisions.csv."}]), tier_col=None)
+            fb = inp.memory["feedback"]
+            _sheet(xw, "Rule Feedback", fb if len(fb) else pd.DataFrame(
+                [{"note": "Appears once reviewers record decisions."}]), tier_col=None)
     return path
