@@ -80,7 +80,7 @@ python -m pytest -q                           # 63 tests: one per rule, schema, 
 | 6. Showcase | GitHub repository and portfolio page | Packaging, licence, publishing |
 | 7. Wave 2 | Four more sub-agents as plug-ins | Backlog prioritisation |
 
-Decisions and status: [docs/00_Project_Status.md](docs/00_Project_Status.md).
+Decisions and status: [docs/00_Project_Status.md](docs/00_Project_Status.md). Why each design choice was made, as a decision tree, and every security guardrail: [Design Decisions and Guardrails](docs/08_Design_Decisions_and_Guardrails.md) ([PDF](docs/08_Design_Decisions_and_Guardrails.pdf), [Word](docs/08_Design_Decisions_and_Guardrails.docx)).
 
 ## Limitations and what is out of scope
 - Rules find only the patterns they describe; new schemes need new rules.
