@@ -15,8 +15,6 @@ outputs/Data_Review.xlsx
 outputs/reports/*.png
 outputs/reports/*.md
 
-# Case memory: local run history and reviewer decisions (rebuilt by running the agent)
-outputs/memory/
 
 # Private working files (assistant instructions and local settings)
 CLAUDE.md

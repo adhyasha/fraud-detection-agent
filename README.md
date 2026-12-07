@@ -87,7 +87,7 @@ Decisions and status: [docs/00_Project_Status.md](docs/00_Project_Status.md).
 - Household links (same surname and address) are leads, not proof of a relationship.
 - Amounts are values on flagged records, not confirmed losses.
 - Every finding needs human review before any employment or customer action.
-- Case memory is a light audit trail and decision log, not a case-management system; it is stored locally in SQLite.
+- Case memory is a light audit trail and decision log, not a case-management system; it is stored locally in SQLite. The demo's database is included in `outputs/memory/` (synthetic IDs only), so a fresh clone starts with one earlier run remembered. Use `--memory-dir` to keep your own data's memory elsewhere.
 - Out of scope: real data, live feeds, full case management, and automated actions against people or accounts.
 
 ## Repository map
